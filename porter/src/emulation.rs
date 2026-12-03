@@ -2,7 +2,6 @@ use crate::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::{Json, response::Redirect};
-use iri_string::types::{IriAbsoluteStr, IriRelativeStr};
 use serde::{Deserialize, Serialize};
 
 // A dummy JWT that expires in 2040, by that time, we better not be using this!
@@ -286,20 +285,17 @@ pub async fn get_asset_endpoint(
         .find(|l| l.asset_id == id)
         .ok_or(StatusCode::NOT_FOUND)?;
 
-    let base_uri = IriAbsoluteStr::new(&app_state.config.base_url)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let layer_uri =
-        IriRelativeStr::new(&layer.id).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let url = layer_uri.resolve_against(base_uri);
+    let url = app_state
+        .config
+        .public_url(&layer.id)
+        .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(Json(GetAssetEndpointResponse::ExternalAssetEndpoint(
         ExternalAssetEndpoint {
             r#type: AssetType::Tiles3d,
             external_type: ExternalType::Tiles3d,
             attributions: vec![],
-            options: External3dtilesAssetOptions {
-                url: url.to_string(),
-            },
+            options: External3dtilesAssetOptions { url },
         },
     )))
 }

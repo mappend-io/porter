@@ -1,4 +1,5 @@
 use crate::app_state::AppState;
+use crate::config::Config;
 use crate::content_encoding::entry_response;
 use crate::inline_owt_referenced_models;
 use crate::tiles3d;
@@ -7,7 +8,7 @@ use anyhow::Result;
 use axum::http::{HeaderMap, HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Json, extract::Path, extract::Query, extract::State, http::StatusCode};
-use iri_string::types::{UriAbsoluteStr, UriReferenceStr, UriRelativeStr};
+use iri_string::types::{UriAbsoluteStr, UriReferenceStr};
 use metrics::counter;
 use serde::{Deserialize, Serialize};
 
@@ -40,8 +41,12 @@ pub async fn get_layers(
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let base_uri = UriAbsoluteStr::new(&app_state.config.base_url)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let public_url = |path: &str| {
+        app_state
+            .config
+            .public_url(path)
+            .ok_or(StatusCode::INTERNAL_SERVER_ERROR)
+    };
 
     let mut items: Vec<LayerItem> = layers
         .iter()
@@ -51,20 +56,14 @@ pub async fn get_layers(
             endpoints.push(LayerItemEndpoint {
                 name: None,
                 r#type: "3d_tiles".to_string(),
-                uri: UriRelativeStr::new(&layer.id)
-                    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-                    .resolve_against(base_uri)
-                    .to_string(),
+                uri: public_url(&layer.id)?,
             });
 
             if layer.elevation_raster_content.is_some() {
                 endpoints.push(LayerItemEndpoint {
                     name: None,
                     r#type: "elevation_mapzen_terrarium_rgb_png".to_string(),
-                    uri: UriRelativeStr::new(&format!("terrarium/{}", layer.id,))
-                        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-                        .resolve_against(base_uri)
-                        .to_string(),
+                    uri: public_url(&format!("terrarium/{}", layer.id,))?,
                 });
             }
 
@@ -72,10 +71,7 @@ pub async fn get_layers(
                 endpoints.push(LayerItemEndpoint {
                     name: None,
                     r#type: "imagery_wmts_simple_jpg".to_string(),
-                    uri: UriRelativeStr::new(&format!("wmts/{}", layer.id,))
-                        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-                        .resolve_against(base_uri)
-                        .to_string(),
+                    uri: public_url(&format!("wmts/{}", layer.id,))?,
                 });
             }
 
@@ -86,10 +82,7 @@ pub async fn get_layers(
                 endpoints.push(LayerItemEndpoint {
                     name: Some(name.clone()),
                     r#type: "classes_wmts_simple_png".to_string(),
-                    uri: UriRelativeStr::new(&format!("wmts/{}/{name}/{hash}", layer.id))
-                        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-                        .resolve_against(base_uri)
-                        .to_string(),
+                    uri: public_url(&format!("wmts/{}/{name}/{hash}", layer.id))?,
                 });
             }
 
@@ -97,10 +90,7 @@ pub async fn get_layers(
                 endpoints.push(LayerItemEndpoint {
                     name: None,
                     r#type: "ogc_api_features".to_string(),
-                    uri: UriRelativeStr::new(&format!("features/collections/{}/items", layer.id,))
-                        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-                        .resolve_against(base_uri)
-                        .to_string(),
+                    uri: public_url(&format!("features/collections/{}/items", layer.id,))?,
                 });
             }
 
@@ -626,18 +616,25 @@ pub async fn get_features_api() -> Json<serde_json::Value> {
     }))
 }
 
-pub async fn get_features_landing(State(app_state): State<AppState>) -> Json<serde_json::Value> {
-    let base = format!("{}/features", app_state.config.base_url);
-    Json(serde_json::json!({
+pub async fn get_features_landing(
+    State(app_state): State<AppState>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    let url = |path| {
+        app_state
+            .config
+            .public_url(path)
+            .ok_or(StatusCode::INTERNAL_SERVER_ERROR)
+    };
+    Ok(Json(serde_json::json!({
         "title": "Porter Feature API",
         "description": "OGC API - Features",
         "links": [
-            { "rel": "self",         "type": "application/json",     "title": "This document",        "href": format!("{base}") },
-            { "rel": "conformance",  "type": "application/json",     "title": "Conformance",          "href": format!("{base}/conformance") },
-            { "rel": "data",         "type": "application/json",     "title": "Collections",          "href": format!("{base}/collections") },
-            { "rel": "service-desc", "type": "application/vnd.oai.openapi+json;version=3.0", "title": "API Definition", "href": format!("{base}/api") },
+            { "rel": "self",         "type": "application/json",     "title": "This document",        "href": url("features")? },
+            { "rel": "conformance",  "type": "application/json",     "title": "Conformance",          "href": url("features/conformance")? },
+            { "rel": "data",         "type": "application/json",     "title": "Collections",          "href": url("features/collections")? },
+            { "rel": "service-desc", "type": "application/vnd.oai.openapi+json;version=3.0", "title": "API Definition", "href": url("features/api")? },
         ]
-    }))
+    })))
 }
 
 pub async fn get_features_conformance() -> Json<serde_json::Value> {
@@ -650,8 +647,9 @@ pub async fn get_features_conformance() -> Json<serde_json::Value> {
     }))
 }
 
-fn collection_doc(base: &str, id: &str) -> serde_json::Value {
-    serde_json::json!({
+/// `None` if `id` can't be part of a URL
+fn collection_doc(config: &Config, id: &str) -> Option<serde_json::Value> {
+    Some(serde_json::json!({
         "id": id,
         "title": id,
         "extent": {
@@ -668,15 +666,15 @@ fn collection_doc(base: &str, id: &str) -> serde_json::Value {
                 "rel": "items",
                 "type": "application/geo+json",
                 "title": format!("{id} features"),
-                "href": format!("{base}/collections/{id}/items")
+                "href": config.public_url(&format!("features/collections/{id}/items"))?
             },
             {
                 "rel": "self",
                 "type": "application/json",
-                "href": format!("{base}/collections/{id}")
+                "href": config.public_url(&format!("features/collections/{id}"))?
             }
         ]
-    })
+    }))
 }
 
 pub async fn get_features_collections(
@@ -687,18 +685,20 @@ pub async fn get_features_collections(
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    // TODO: Check on trailing slashes/mashing, use proper join
-    let base = format!("{}/features", app_state.config.base_url);
-
-    let collections: Vec<_> = layers
+    let collections = layers
         .iter()
         .filter(|layer| layer.source_s2_content_extension == "geojson")
-        .map(|layer| collection_doc(&base, &layer.id))
-        .collect();
+        .map(|layer| collection_doc(&app_state.config, &layer.id))
+        .collect::<Option<Vec<_>>>()
+        .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+    let self_url = app_state
+        .config
+        .public_url("features/collections")
+        .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(Json(serde_json::json!({
         "links": [
-            { "rel": "self", "type": "application/json", "href": format!("{base}/collections") }
+            { "rel": "self", "type": "application/json", "href": self_url }
         ],
         "collections": collections
     })))
@@ -707,10 +707,10 @@ pub async fn get_features_collections(
 pub async fn get_features_collection(
     State(app_state): State<AppState>,
     Path(id): Path<String>,
-) -> Json<serde_json::Value> {
-    // TODO: Check on trailing slashes/mashing, use proper join
-    let base = format!("{}/features", app_state.config.base_url);
-    Json(collection_doc(&base, &id))
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    collection_doc(&app_state.config, &id)
+        .map(Json)
+        .ok_or(StatusCode::NOT_FOUND)
 }
 
 #[derive(Deserialize)]

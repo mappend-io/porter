@@ -38,7 +38,7 @@ Options:
       --listen-addr <LISTEN_ADDR>
           Listen address [env: LISTEN_ADDR=] [default: 0.0.0.0:3200]
       --base-url <BASE_URL>
-          Public base url [env: BASE_URL=]
+          Public base url, under which every URL Porter hands out is built. May include a path prefix, e.g. https://example.com/porter [env: BASE_URL=]
       --cors-origin <CORS_ORIGIN>
           Allow CORS from a specific origin, or "*" for any [env: CORS_ORIGIN=]
       --metrics-listen-addr <METRICS_LISTEN_ADDR>

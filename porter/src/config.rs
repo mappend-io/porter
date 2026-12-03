@@ -1,6 +1,7 @@
 use bytesize::ByteSize;
 use clap::Parser;
 use humantime::parse_duration;
+use iri_string::types::{UriAbsoluteString, UriRelativeStr};
 
 #[derive(Clone, Debug, Parser)]
 #[command(name = "porter")]
@@ -18,9 +19,10 @@ pub struct Config {
     #[arg(long, env = "LISTEN_ADDR", default_value = "0.0.0.0:3200")]
     pub listen_addr: String,
 
-    /// Public base url
-    #[arg(long, env = "BASE_URL")]
-    pub base_url: String,
+    /// Public base url, under which every URL Porter hands out is built. May
+    /// include a path prefix, e.g. https://example.com/porter
+    #[arg(long, env = "BASE_URL", value_parser = parse_base_url)]
+    pub base_url: UriAbsoluteString,
 
     /// Allow CORS from a specific origin, or "*" for any
     #[arg(long, env = "CORS_ORIGIN")]
@@ -64,5 +66,85 @@ pub struct Config {
 impl Config {
     pub fn load() -> Config {
         Config::parse()
+    }
+
+    /// The public URL of `path`, a path relative to the base URL like
+    /// `layers` or `features/collections`. `None` if `path` isn't a valid
+    /// relative URI reference, e.g. a layer id with a space in it.
+    pub fn public_url(&self, path: &str) -> Option<String> {
+        let path = UriRelativeStr::new(path).ok()?;
+        Some(path.resolve_against(&self.base_url).to_string())
+    }
+}
+
+/// An absolute http(s) URL with no query, ending in `/` so that paths resolve
+/// beneath it: with `https://example.com/porter`, `layers` is
+/// `https://example.com/porter/layers`, not `https://example.com/layers`.
+fn parse_base_url(s: &str) -> Result<UriAbsoluteString, String> {
+    let uri = UriAbsoluteString::try_from(s.to_string())
+        .map_err(|e| format!("{s:?} is not an absolute URL: {e}"))?;
+    if !matches!(uri.scheme_str(), "http" | "https") {
+        return Err(format!("{s:?} must be an http or https URL"));
+    }
+    if uri.authority_str().is_none_or(str::is_empty) {
+        return Err(format!("{s:?} has no host"));
+    }
+    if uri.query_str().is_some() {
+        return Err(format!("{s:?} must not have a query"));
+    }
+    if uri.as_str().ends_with('/') {
+        return Ok(uri);
+    }
+    UriAbsoluteString::try_from(format!("{s}/")).map_err(|e| format!("{s:?}: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config(base_url: &str) -> Config {
+        Config::parse_from([
+            "porter",
+            "--base-url",
+            base_url,
+            "--layer-config-uri",
+            "file:///layers/",
+        ])
+    }
+
+    #[test]
+    fn public_urls_keep_the_base_path_with_or_without_a_trailing_slash() {
+        for base in ["http://localhost:3200", "http://localhost:3200/"] {
+            let config = config(base);
+            assert_eq!(config.base_url.as_str(), "http://localhost:3200/");
+            assert_eq!(
+                config.public_url("layers").as_deref(),
+                Some("http://localhost:3200/layers")
+            );
+        }
+        for base in ["https://example.com/porter", "https://example.com/porter/"] {
+            let config = config(base);
+            assert_eq!(config.base_url.as_str(), "https://example.com/porter/");
+            assert_eq!(
+                config.public_url("features/collections").as_deref(),
+                Some("https://example.com/porter/features/collections")
+            );
+            assert_eq!(
+                config.public_url("features").as_deref(),
+                Some("https://example.com/porter/features")
+            );
+        }
+        assert_eq!(config("http://localhost:3200").public_url("a b"), None);
+    }
+
+    #[test]
+    fn base_urls_must_be_absolute_http_without_a_query() {
+        assert!(parse_base_url("https://example.com/porter").is_ok());
+        assert!(parse_base_url("/porter").is_err());
+        assert!(parse_base_url("localhost:3200").is_err());
+        assert!(parse_base_url("file:///porter").is_err());
+        assert!(parse_base_url("http:///porter").is_err());
+        assert!(parse_base_url("https://example.com/?a=1").is_err());
+        assert!(parse_base_url("https://example.com/#a").is_err());
     }
 }
