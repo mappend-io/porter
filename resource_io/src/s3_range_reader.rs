@@ -2,19 +2,26 @@ use super::Error;
 use super::range_reader::RangeReader;
 use async_trait::async_trait;
 use aws_sdk_s3::Client;
-use aws_sdk_s3::error::{ProvideErrorMetadata, SdkError};
+use aws_sdk_s3::error::{DisplayErrorContext, ProvideErrorMetadata, SdkError};
 use bytes::Bytes;
 use metrics::counter;
 use tracing::trace;
 
-// Missing objects are not found; anything else is a failed read
-fn s3_error<E, R>(operation: &str, e: SdkError<E, R>) -> Error
+// Missing objects are not found; anything else is a failed read. Named with
+// the object and why: S3's code and message where S3 answered, else the SDK's
+// chain of causes (no credentials, a timeout, the network). The error alone
+// prints as "service error", which says nothing of why
+fn s3_error<E, R>(operation: &str, bucket: &str, key: &str, e: SdkError<E, R>) -> Error
 where
     E: ProvideErrorMetadata + std::error::Error + 'static,
     R: std::fmt::Debug,
 {
     let missing = matches!(e.code(), Some("NoSuchKey" | "NotFound"));
-    let message = format!("S3 {operation} failed: {e}");
+    let why = match e.code() {
+        Some(code) => format!("{code}: {}", e.message().unwrap_or("no message")),
+        None => DisplayErrorContext(&e).to_string(),
+    };
+    let message = format!("S3 {operation} s3://{bucket}/{key} failed: {why}");
     if missing {
         Error::NotFound(message)
     } else {
@@ -48,7 +55,7 @@ impl S3RangeReader {
             .range(format!("bytes=-{tail_len}"))
             .send()
             .await
-            .map_err(|e| s3_error("GetObject", e))?;
+            .map_err(|e| s3_error("GetObject", &bucket, &key, e))?;
 
         // e.g. "bytes 1000-1999/2000"
         let total_from_range = get_output
@@ -107,7 +114,7 @@ pub async fn read_object(client: &Client, bucket: &str, key: &str) -> Result<Byt
         .key(key)
         .send()
         .await
-        .map_err(|e| s3_error("GetObject", e))?;
+        .map_err(|e| s3_error("GetObject", bucket, key, e))?;
 
     let bytes = get_output
         .body
@@ -149,7 +156,7 @@ impl RangeReader for S3RangeReader {
             .range(range_header)
             .send()
             .await
-            .map_err(|e| s3_error("GetObject", e))?;
+            .map_err(|e| s3_error("GetObject", &self.bucket, &self.key, e))?;
 
         let aggregated_bytes = get_output.body.collect().await.map_err(|e| {
             Error::Io(std::io::Error::other(format!(
