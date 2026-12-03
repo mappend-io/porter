@@ -18,7 +18,7 @@ pub const MAX_ELEV: f64 = 9000.0;
 
 /// Part of every layer hash: bump it when the tiles Porter builds change, so
 /// clients don't mix tiles cached from older versions with new ones
-const TILES_VERSION: u32 = 3;
+const TILES_VERSION: u32 = 4;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

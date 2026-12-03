@@ -31,14 +31,20 @@ const SEA_SURFACE_MAX: f64 = 100.0;
 /// floor is smoother than the packages', by up to 6% of the depth off Taiwan
 /// (393m at 6.8km)
 const SEA_FLOOR_DEPTH_SHARE: f64 = 0.1;
+/// Below the lowest the Earth's surface is (the Challenger Deep, about
+/// -11km): a base globe's heights below this are junk, like the -100,007m
+/// minimum of the tiles at the North Pole in the OWT base globe
+const LOWEST_SURFACE: f64 = -12_000.0;
+/// Above the highest the Earth's surface is (Everest, about 8,850m)
+const HIGHEST_SURFACE: f64 = 9_000.0;
 // Base globe tiles cached, a few dozen bytes each: about every tile of a
 // global base globe down to L7, which is 131k
 const MAX_CACHED_TILES: u64 = 300_000;
 
 /// A base globe tile: its height range, and its external tileset if any
 struct GridTile {
-    min: f64,
-    max: f64,
+    /// None where the base globe's range is nowhere the Earth's surface is
+    heights: Option<(f64, f64)>,
     external: Option<String>,
 }
 
@@ -70,15 +76,19 @@ impl BaseGlobeHeights {
         let mut best = None;
         loop {
             let tiles = self.tiles(&file).await?;
-            // The deepest of the cell's ancestors (or itself) in this file
-            let found = (0..=cell.level())
+            // The cell's ancestors (or itself) in this file, deepest first
+            let mut in_file = (0..=cell.level())
                 .rev()
                 .map(|level| cell.parent(level))
-                .find_map(|ancestor| tiles.get(&ancestor).map(|tile| (ancestor, tile)));
-            let Some((found_cell, tile)) = found else {
+                .filter_map(|ancestor| tiles.get(&ancestor).map(|tile| (ancestor, tile)))
+                .peekable();
+            let Some(&(found_cell, tile)) = in_file.peek() else {
                 return Ok(best);
             };
-            best = Some((tile.min, tile.max));
+            // The deepest with heights: tiles without keep their ancestors'
+            if let Some(heights) = in_file.find_map(|(_, tile)| tile.heights) {
+                best = Some(heights);
+            }
             match &tile.external {
                 Some(external) if found_cell != cell => file = external.clone(),
                 _ => return Ok(best),
@@ -150,8 +160,7 @@ fn collect_grid_tiles(tile: &tiles3d::Tile, base: &UriAbsoluteStr, tiles: &mut G
         tiles.insert(
             cell,
             GridTile {
-                min: region[4],
-                max: region[5],
+                heights: surface_range(region[4], region[5]),
                 external,
             },
         );
@@ -159,6 +168,13 @@ fn collect_grid_tiles(tile: &tiles3d::Tile, base: &UriAbsoluteStr, tiles: &mut G
     for child in &tile.children {
         collect_grid_tiles(child, base, tiles);
     }
+}
+
+/// A base globe tile's range within where the Earth's surface can be, or None
+/// if it's nowhere near
+fn surface_range(min: f64, max: f64) -> Option<(f64, f64)> {
+    let (min, max) = (min.max(LOWEST_SURFACE), max.min(HIGHEST_SURFACE));
+    (min <= max).then_some((min, max))
 }
 
 /// The heights a cell's data can have, from the base globe's range for it:
@@ -341,5 +357,45 @@ mod tests {
             (-6650.0, 150.0)
         );
         assert_eq!(with_margins((-20.0, 30.0), 0.0, 0.0), (-22.0, 100.0));
+    }
+
+    #[tokio::test]
+    async fn base_globe_heights_where_the_earth_isnt_are_junk() {
+        // Like the OWT base globe at the North Pole: a -100,007m minimum
+        let dir = std::env::temp_dir().join(format!("porter-junk-heights-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("1/4/13")).unwrap();
+        let mut l7 = tile(7, 106, 102, -100_007.0, 1392.0);
+        // Nowhere near the surface at all: its ancestor's heights stand, and
+        // the tileset under it is still read
+        let mut l6 = tile(6, 53, 51, -300_000.0, -200_000.0);
+        l7["children"] = json!([tile(8, 212, 204, -45.0, 57.0)]);
+        l6["children"] = json!([l7]);
+        let mut l5 = tile(5, 26, 25, -1185.0, 4886.0);
+        l5["children"] = json!([l6]);
+        let mut face = tile(0, 0, 0, -100_007.0, 99_999.0);
+        face["children"] = json!([l5]);
+        std::fs::write(dir.join("tileset.json"), tileset(face).to_string()).unwrap();
+
+        let heights =
+            BaseGlobeHeights::new(ResourceLoader::new(ResourceLoaderConfig::default()).await);
+        let base = format!("file://{}", dir.display());
+        let range = |token: &str| {
+            let heights = heights.clone();
+            let base = base.clone();
+            let cell = CellID::from_token(token);
+            async move { heights.range(&base, cell).await.unwrap() }
+        };
+        let face_range = range("3").await;
+        let l6_range = range("3469").await;
+        let l7_range = range("34694").await;
+        let l8_range =
+            range(&crate::s2_utils::cell_id_from_face_level_col_row(1, 8, 212, 204).to_token())
+                .await;
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        assert_eq!(face_range, Some((LOWEST_SURFACE, HIGHEST_SURFACE)));
+        assert_eq!(l6_range, Some((-1185.0, 4886.0)));
+        assert_eq!(l7_range, Some((LOWEST_SURFACE, 1392.0)));
+        assert_eq!(l8_range, Some((-45.0, 57.0)));
     }
 }
