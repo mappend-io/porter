@@ -18,7 +18,7 @@ pub const MAX_ELEV: f64 = 9000.0;
 
 /// Part of every layer hash: bump it when the tiles Porter builds change, so
 /// clients don't mix tiles cached from older versions with new ones
-const TILES_VERSION: u32 = 2;
+const TILES_VERSION: u32 = 3;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -314,7 +314,7 @@ impl LayerDefinition {
                     root_property: RootProperty::default(),
                 }),
                 refine: None,
-                root_property: RootProperty::default(),
+                root_property: grid_root_property(face_cell, heights),
             };
             children.push(child);
         }
@@ -322,8 +322,8 @@ impl LayerDefinition {
         tiles3d::Tileset {
             asset: Asset::default(),
             extensions_required: self.tileset_extensions_required.clone(),
-            extensions_used: self.tileset_extensions_used.clone(),
-            root_property: RootProperty::default(),
+            extensions_used: self.built_extensions_used(),
+            root_property: grid_tileset_root_property(),
             geometric_error: self.geometric_error_for_level(0) * 128.0,
             root: Tile {
                 bounding_volume: self.root_tileset(heights).root.bounding_volume,
@@ -398,7 +398,7 @@ impl LayerDefinition {
                     }),
                     geometric_error: self.geometric_error_for_level(child_level),
                     refine: None,
-                    root_property: RootProperty::default(),
+                    root_property: grid_root_property(child_id, heights),
                 };
                 children.push(child);
             }
@@ -410,17 +410,83 @@ impl LayerDefinition {
             content,
             geometric_error: self.geometric_error_for_level(level),
             refine: None,
-            root_property: RootProperty::default(),
+            root_property: grid_root_property(cell_id, heights),
         };
 
         tiles3d::Tileset {
             asset: tiles3d::Asset::default(),
             extensions_required: self.tileset_extensions_required.clone(),
-            extensions_used: self.tileset_extensions_used.clone(),
-            root_property: RootProperty::default(),
+            extensions_used: self.built_extensions_used(),
+            root_property: grid_tileset_root_property(),
             geometric_error: root.geometric_error,
             root,
         }
+    }
+
+    /// The layer's extensions, and `MAXAR_grid` on the tiles Porter builds
+    fn built_extensions_used(&self) -> Vec<String> {
+        let mut used = self.tileset_extensions_used.clone();
+        if !used.iter().any(|name| name == "MAXAR_grid") {
+            used.push("MAXAR_grid".to_string());
+        }
+        used
+    }
+
+    /// The source layer the packages hold, as Group/Layer, from the archive's
+    /// path under their `vectors/` folder: `…/vectors/Navmesh/Navmesh64mSrf.3tz`
+    /// is `Navmesh/Navmesh64mSrf`. `None` for other layers, like terrain.
+    pub fn source_layer(&self) -> Option<String> {
+        let (_, path) = self
+            .source_uri_content_template
+            .split_once("{CONTENT_ROOT_TOKEN}")?;
+        let (_, layer) = path.split_once("/vectors/")?;
+        let layer = layer.strip_suffix(".3tz").unwrap_or(layer);
+        (!layer.is_empty()).then(|| layer.to_string())
+    }
+
+    /// What the layer's content is, in the packages' terms: `VECTOR` for
+    /// GeoJSON, `MESH` for glTF (terrain, and models combined from points)
+    pub fn content_type(&self) -> &'static str {
+        if self.source_s2_content_extension == "geojson" {
+            "VECTOR"
+        } else {
+            "MESH"
+        }
+    }
+}
+
+/// Declares that a tileset's tiles name their S2 cells, as packages do
+fn grid_tileset_root_property() -> RootProperty {
+    RootProperty {
+        extensions: Some(serde_json::json!({ "MAXAR_grid": { "type": "s2" } })),
+        ..RootProperty::default()
+    }
+}
+
+/// A built tile's S2 cell, as packages name theirs: the cell's bounds in its
+/// face's ST coordinates, and the ground's heights there, without the margins
+/// its region has
+fn grid_root_property(cell: s2::cellid::CellID, heights: &CellHeights) -> RootProperty {
+    let (face, level, col, row) = face_level_col_row_from_cell_id(cell);
+    let size = 2f64.powi(level);
+    let (min, max) = heights.ground(cell);
+    RootProperty {
+        extensions: Some(serde_json::json!({
+            "MAXAR_grid": {
+                "boundingBox": [
+                    col as f64 / size,
+                    row as f64 / size,
+                    (col + 1) as f64 / size,
+                    (row + 1) as f64 / size,
+                    min,
+                    max,
+                ],
+                "face": face,
+                "index": [col, row],
+                "level": level,
+            }
+        })),
+        ..RootProperty::default()
     }
 }
 
@@ -876,6 +942,17 @@ mod tests {
         assert!(transformed.packages_to_prefetch(1, 6, 53, 51).is_empty());
     }
 
+    fn heights_of(tile: &tiles3d::Tile) -> (f64, f64) {
+        match tile.bounding_volume.shape {
+            tiles3d::BoundingVolumeShape::Region(r) => (r[4], r[5]),
+            _ => panic!("not a region"),
+        }
+    }
+
+    fn grid_of(tile: &tiles3d::Tile) -> serde_json::Value {
+        tile.root_property.extensions.as_ref().unwrap()["MAXAR_grid"].clone()
+    }
+
     #[test]
     fn built_tiles_take_their_cells_heights() {
         use s2::cellid::CellID;
@@ -885,23 +962,20 @@ mod tests {
         assert_eq!(layer.cells_for_heights(1, 6, 53, 51).len(), 5);
         assert_eq!(layer.cells_for_heights(1, 6, 53, 51)[0], l6);
 
-        let heights = CellHeights::new(std::collections::HashMap::from([
-            (l6, (-1184.0, 4886.0)),
-            (package, (-158.0, 2392.0)),
-        ]));
+        let heights = CellHeights::new(
+            std::collections::HashMap::from([(l6, (-1084.0, 3886.0)), (package, (-58.0, 1392.0))]),
+            100.0,
+            1000.0,
+        );
         let tileset = layer.synthesize_tileset(1, 6, 53, 51, &heights);
-        let heights_of = |tile: &tiles3d::Tile| match tile.bounding_volume.shape {
-            tiles3d::BoundingVolumeShape::Region(r) => (r[4], r[5]),
-            _ => panic!("not a region"),
-        };
-        assert_eq!(heights_of(&tileset.root), (-1184.0, 4886.0));
+        assert_eq!(heights_of(&tileset.root), heights.get(l6));
         let package_tile = tileset
             .root
             .children
             .iter()
             .find(|c| c.content.as_ref().unwrap().uri.contains("/c/34694/"))
             .unwrap();
-        assert_eq!(heights_of(package_tile), (-158.0, 2392.0));
+        assert_eq!(heights_of(package_tile), heights.get(package));
         // Cells without heights get the full range
         let sibling = tileset
             .root
@@ -913,11 +987,80 @@ mod tests {
 
         // The top tiles take their faces' heights
         let face = CellID::from_face(1);
-        let heights =
-            CellHeights::new(std::collections::HashMap::from([(face, (-7751.0, 5863.0))]));
+        let heights = CellHeights::new(
+            std::collections::HashMap::from([(face, (-7751.0, 5863.0))]),
+            100.0,
+            1000.0,
+        );
         assert_eq!(layer.face_cells(), [face]);
         let top = layer.synthesize_s2_root(&heights);
-        assert_eq!(heights_of(&top.root), (-7751.0, 5863.0));
-        assert_eq!(heights_of(&top.root.children[0]), (-7751.0, 5863.0));
+        assert_eq!(heights_of(&top.root), heights.get(face));
+        assert_eq!(heights_of(&top.root.children[0]), heights.get(face));
+    }
+
+    #[test]
+    fn built_tiles_name_their_cells_with_the_grounds_heights() {
+        use s2::cellid::CellID;
+        let layer = tree_layer(serde_json::json!([]));
+        let package = CellID::from_token("34694");
+        let heights = CellHeights::new(
+            std::collections::HashMap::from([(package, (-58.0, 1392.0))]),
+            500.0,
+            1000.0,
+        );
+        let tileset = layer.synthesize_tileset(1, 6, 53, 51, &heights);
+        assert!(tileset.extensions_used.contains(&"MAXAR_grid".to_string()));
+        assert_eq!(
+            tileset.root_property.extensions.unwrap()["MAXAR_grid"],
+            serde_json::json!({ "type": "s2" })
+        );
+
+        // As the package names its own: the cell's ST bounds and the ground's
+        // heights, while the region keeps the margins
+        let package_tile = tileset
+            .root
+            .children
+            .iter()
+            .find(|c| c.content.as_ref().unwrap().uri.contains("/c/34694/"))
+            .unwrap();
+        assert_eq!(
+            grid_of(package_tile),
+            serde_json::json!({
+                "boundingBox": [0.828125, 0.796875, 0.8359375, 0.8046875, -58.0, 1392.0],
+                "face": 1, "index": [106, 102], "level": 7
+            })
+        );
+        assert_eq!(heights_of(package_tile), heights.get(package));
+        assert_eq!(
+            grid_of(&tileset.root),
+            serde_json::json!({
+                "boundingBox": [0.828125, 0.796875, 0.84375, 0.8125, MIN_ELEV, MAX_ELEV],
+                "face": 1, "index": [53, 51], "level": 6
+            })
+        );
+
+        let top = layer.synthesize_s2_root(&heights);
+        assert!(top.root.root_property.extensions.is_none());
+        assert_eq!(grid_of(&top.root.children[0])["level"], 0);
+    }
+
+    #[test]
+    fn source_layers_and_content_types_come_from_the_config() {
+        let mut layer = tree_layer(serde_json::json!([]));
+        assert_eq!(layer.source_layer(), None);
+        assert_eq!(layer.content_type(), "VECTOR");
+
+        layer.source_uri_content_template = "s3://bucket/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/vectors/Navmesh/Navmesh64mSrf.3tz".to_string();
+        assert_eq!(
+            layer.source_layer().as_deref(),
+            Some("Navmesh/Navmesh64mSrf")
+        );
+
+        layer.source_uri_content_template =
+            "s3://bucket/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/terrain.3tz"
+                .to_string();
+        layer.source_s2_content_extension = "glb".to_string();
+        assert_eq!(layer.source_layer(), None);
+        assert_eq!(layer.content_type(), "MESH");
     }
 }

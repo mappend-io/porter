@@ -193,6 +193,13 @@ globe's heights were up to 25m short on land, 250m short in alpine valleys and
 lakes, and 400m short on the deep sea floor, so tight margins can leave some
 data outside its tile.
 
+Like the packages' tiles, each tile Porter builds names its S2 cell in a
+`MAXAR_grid` extension: `face`, `level`, `index` (`[col, row]`), and a
+`boundingBox` of the cell's bounds in its face's ST coordinates and the
+ground's heights there. Those are the base globe's heights without the margins,
+for clients that want the ground's range rather than the tile's; a package's tiles
+give the same heights in both.
+
 A layer without a base globe, or whose `heightsLayer` can't be loaded (Porter
 logs it at `warn`), has tiles from -9000m to 9000m. Changing where heights come
 from changes the layer's hash, so clients fetch the new tiles.

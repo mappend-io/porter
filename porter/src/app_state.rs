@@ -1,7 +1,5 @@
 use crate::config::Config;
-use crate::heights::{
-    BaseGlobeHeights, CellHeights, DEFAULT_HEIGHTS_ABOVE, DEFAULT_HEIGHTS_BELOW, with_margins,
-};
+use crate::heights::{BaseGlobeHeights, CellHeights, DEFAULT_HEIGHTS_ABOVE, DEFAULT_HEIGHTS_BELOW};
 use crate::layer_definition::LayerDefinition;
 use anyhow::{Context, Result, bail};
 use axum::http::StatusCode;
@@ -108,7 +106,7 @@ impl AppState {
     }
 
     /// Heights for `cells`, of a tile Porter builds for `layer`: from the
-    /// layer's base globe, widened by its margins. Without a base globe, cells
+    /// layer's base globe, with its margins. Without a base globe, cells
     /// get the full range. A base globe that can't be read is a 502, so tiles
     /// aren't cached without the heights they should have.
     pub async fn cell_heights(
@@ -128,8 +126,8 @@ impl AppState {
         let mut ranges = HashMap::new();
         for (cell, range) in futures::future::join_all(lookups).await {
             match range {
-                Ok(Some((min, max))) => {
-                    ranges.insert(cell, with_margins((min, max), below, above));
+                Ok(Some(range)) => {
+                    ranges.insert(cell, range);
                 }
                 Ok(None) => {}
                 Err(e) => {
@@ -141,7 +139,7 @@ impl AppState {
                 }
             }
         }
-        Ok(CellHeights::new(ranges))
+        Ok(CellHeights::new(ranges, below, above))
     }
 
     /// Every layer under the layer config URI that loads. A layer that doesn't

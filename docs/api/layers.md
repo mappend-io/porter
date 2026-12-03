@@ -20,6 +20,8 @@ GET /layers
 | --- | --- | --- |
 | `id` | `string` | Stable identifier. |
 | `description` | `string?` | Friendly description. Optional. |
+| `sourceLayer` | `string?` | The source layer the packages hold, as `Group/Layer`, e.g. `Navmesh/Navmesh64mSrf`: the archive's path under the packages' `vectors/` folder in `sourceUriContentTemplate`, without `.3tz`. Left out for other layers, like terrain. |
+| `contentType` | `string` | `VECTOR` for GeoJSON layers, `MESH` for glTF layers (terrain, and models combined from points), as packages' `content_type` says. |
 | `endpoints` | `Endpoint[]` | User-consumable entry points. At least one. |
 
 ### Endpoint

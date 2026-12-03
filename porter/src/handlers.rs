@@ -22,9 +22,15 @@ pub struct LayerItemEndpoint {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LayerItem {
     id: String,
     description: String,
+    /// The packages' source layer, as Group/Layer, for vector layers
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source_layer: Option<String>,
+    /// VECTOR or MESH
+    content_type: &'static str,
     endpoints: Vec<LayerItemEndpoint>,
 }
 
@@ -97,6 +103,8 @@ pub async fn get_layers(
             Ok(LayerItem {
                 id: layer.id.clone(),
                 description: layer.description.clone().unwrap_or_default(),
+                source_layer: layer.source_layer(),
+                content_type: layer.content_type(),
                 endpoints,
             })
         })

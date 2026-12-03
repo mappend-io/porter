@@ -172,18 +172,41 @@ pub fn with_margins((min, max): (f64, f64), below: f64, above: f64) -> (f64, f64
     )
 }
 
-/// Height ranges for the cells of a tile Porter builds and its children,
-/// margins included. Cells without one get the full range.
+/// The base globe's heights for the cells of a tile Porter builds and its
+/// children, and the layer's margins around them
 #[derive(Debug, Default)]
-pub struct CellHeights(HashMap<CellID, (f64, f64)>);
+pub struct CellHeights {
+    ground: HashMap<CellID, (f64, f64)>,
+    below: f64,
+    above: f64,
+}
 
 impl CellHeights {
-    pub fn new(ranges: HashMap<CellID, (f64, f64)>) -> Self {
-        Self(ranges)
+    pub fn new(ground: HashMap<CellID, (f64, f64)>, below: f64, above: f64) -> Self {
+        Self {
+            ground,
+            below,
+            above,
+        }
     }
 
+    /// The heights a cell's tile spans: its data's, margins included, or the
+    /// full range for a cell without heights
     pub fn get(&self, cell: CellID) -> (f64, f64) {
-        self.0.get(&cell).copied().unwrap_or((MIN_ELEV, MAX_ELEV))
+        self.ground
+            .get(&cell)
+            .map(|&range| with_margins(range, self.below, self.above))
+            .unwrap_or((MIN_ELEV, MAX_ELEV))
+    }
+
+    /// The base globe's own heights for a cell, without margins: the ground's
+    /// range, as a terrain tile's `MAXAR_grid` gives it. A cell without heights
+    /// gets its tile's.
+    pub fn ground(&self, cell: CellID) -> (f64, f64) {
+        self.ground
+            .get(&cell)
+            .copied()
+            .unwrap_or_else(|| self.get(cell))
     }
 
     /// The range holding every one of `cells`
@@ -293,10 +316,17 @@ mod tests {
     fn cells_without_heights_get_the_full_range() {
         let a = CellID::from_token("34694");
         let b = CellID::from_token("3469c");
-        let heights = CellHeights::new(HashMap::from([(a, (-10.0, 20.0)), (b, (5.0, 40.0))]));
-        assert_eq!(heights.get(a), (-10.0, 20.0));
-        assert_eq!(heights.union([a, b]), (-10.0, 40.0));
-        assert_eq!(heights.get(CellID::from_token("3")), (MIN_ELEV, MAX_ELEV));
+        let heights = CellHeights::new(
+            HashMap::from([(a, (110.0, 220.0)), (b, (150.0, 400.0))]),
+            10.0,
+            100.0,
+        );
+        assert_eq!(heights.get(a), (100.0, 320.0));
+        assert_eq!(heights.ground(a), (110.0, 220.0));
+        assert_eq!(heights.union([a, b]), (100.0, 500.0));
+        let missing = CellID::from_token("3");
+        assert_eq!(heights.get(missing), (MIN_ELEV, MAX_ELEV));
+        assert_eq!(heights.ground(missing), (MIN_ELEV, MAX_ELEV));
         assert_eq!(heights.union([]), (MIN_ELEV, MAX_ELEV));
     }
 
