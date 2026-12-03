@@ -75,6 +75,9 @@ pub struct LayerDefinition {
     /// layer is loaded. Part of the hash, so a new one rebuilds the tiles.
     #[serde(skip)]
     pub heights_base_globe_uri: Option<String>,
+    /// The instance whose layer this is, if it is one
+    #[serde(skip)]
+    pub instance: Option<String>,
 }
 
 impl LayerDefinition {

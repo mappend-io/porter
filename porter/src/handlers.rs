@@ -31,6 +31,9 @@ pub struct LayerItem {
     source_layer: Option<String>,
     /// VECTOR or MESH
     content_type: &'static str,
+    /// The instance of a template the layer is from, if any
+    #[serde(skip_serializing_if = "Option::is_none")]
+    instance: Option<String>,
     endpoints: Vec<LayerItemEndpoint>,
 }
 
@@ -105,6 +108,7 @@ pub async fn get_layers(
                 description: layer.description.clone().unwrap_or_default(),
                 source_layer: layer.source_layer(),
                 content_type: layer.content_type(),
+                instance: layer.instance.clone(),
                 endpoints,
             })
         })

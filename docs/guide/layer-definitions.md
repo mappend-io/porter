@@ -204,6 +204,53 @@ A layer without a base globe, or whose `heightsLayer` can't be loaded (Porter
 logs it at `warn`), has tiles from -9000m to 9000m. Changing where heights come
 from changes the layer's hash, so clients fetch the new tiles.
 
+## Templates and instances
+
+Rather than a config per layer, a whole dataset of a product, like a Refined
+STE 3D Terrain Pack 8.0, can be one instance file in the layer config folder.
+It names a template, which knows every layer of the product: terrain, a vector
+layer per feature type in the OWT data model (and navmesh), and model layers
+inlining the buildings, bridge spans and bridge piers.
+
+```json
+{
+    "template": "refined-ste-8.0",
+    "sourceRoot": "s3://bucket/dataset/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/",
+    "coverageTokens": ["1", "3", "5", "7", "9", "b"],
+    "baseGlobeTerrainUri": "s3://bucket/base_globe/terrain.3tz",
+    "version": 0
+}
+```
+
+Saved as `my-dataset.json`, it serves layers named after the archives in the
+packs: `my-dataset.terrain`, `my-dataset.Population.BuildingPnt`,
+`my-dataset.Navmesh.Navmesh64mSrf`, and `my-dataset.Population.BuildingMdl` for
+the buildings as inlined models. Every layer is served, whether or not the
+dataset has data for it. Vector layers take their heights from the instance's
+terrain.
+
+- `template`: The template's id.
+- `sourceRoot`: The root of a pack, with `{CONTENT_ROOT_TOKEN}` for its package
+  token, ending in `/`.
+- `coverageTokens`, `baseGlobeTerrainUri` (optional), `version`: As in a layer
+  definition, for every layer.
+- `description`: Optional, put before each layer's description.
+- `include`, `exclude`: Optional lists of layer names (`Population.BuildingPnt`)
+  to serve only, or to leave out.
+- `layers`: Optional fields to set on layers' definitions, by layer name, e.g.
+  `{ "Population.BuildingPnt": { "heightsAbove": 300, "assetId": 5 } }`.
+
+Each layer's `assetId` is a hash of its id, so it's stable and differs between
+instances; set it in `layers` to keep one a client already uses. Porter logs
+layers that share an asset id at `warn`.
+
+Templates are bundled with Porter. A template file in a `templates/` folder
+under the layer config URI, named after its id
+(`templates/refined-ste-8.0.json`), is used in place of the bundled one.
+Templates are generated from a TOML description of the product and the OWT
+data model with `make-template`; see `templates/bundled/refined-ste-8.0.toml` in
+Porter's source.
+
 ## Changing layer definitions
 
 Layer definitions are loaded on-demand. They are cached in memory by Porter for

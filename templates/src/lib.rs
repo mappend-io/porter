@@ -4,8 +4,10 @@
 //! of the product and the OWT data model.
 
 pub mod generate;
+pub mod instance;
 
 use serde::{Deserialize, Serialize};
+use std::sync::LazyLock;
 
 /// In a fragment's strings: the instance's `sourceRoot`, the pack's root with
 /// `{CONTENT_ROOT_TOKEN}` in it
@@ -44,4 +46,34 @@ pub struct TemplateLayer {
     /// The group a package gives the layer in its tileset, without what only a
     /// package can say: its token in the name, and whether it has models
     pub group: serde_json::Value,
+}
+
+/// The templates bundled with Porter, as `make-template` generated them
+const BUNDLED_JSON: &[&str] = &[include_str!("../bundled/refined-ste-8.0.json")];
+
+static BUNDLED: LazyLock<Vec<Template>> = LazyLock::new(|| {
+    BUNDLED_JSON
+        .iter()
+        .map(|json| serde_json::from_str(json).expect("A bundled template doesn't parse"))
+        .collect()
+});
+
+/// The bundled template `id`, if there is one
+pub fn bundled(id: &str) -> Option<&'static Template> {
+    BUNDLED.iter().find(|template| template.id == id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bundled_templates_parse_and_have_their_own_ids() {
+        let ids: Vec<_> = BUNDLED.iter().map(|t| t.id.as_str()).collect();
+        let unique: std::collections::BTreeSet<_> = ids.iter().collect();
+        assert_eq!(ids.len(), unique.len());
+        let refined = bundled("refined-ste-8.0").unwrap();
+        assert_eq!(refined.layers[0].name, "terrain");
+        assert!(bundled("no-such-template").is_none());
+    }
 }

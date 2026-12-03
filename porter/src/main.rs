@@ -88,7 +88,12 @@ async fn main() -> Result<()> {
     // Using moka here to get ttl
     let layer_definition_cache = Cache::builder()
         .time_to_live(config.layer_definition_ttl)
-        .max_capacity(1_024) // TODO: from config
+        // An instance of a template brings ~175 layers
+        .max_capacity(4_096)
+        .build();
+    let config_file_cache = Cache::builder()
+        .time_to_live(config.layer_definition_ttl)
+        .max_capacity(1_024)
         .build();
 
     let resource_loader_config = ResourceLoaderConfig {
@@ -103,6 +108,7 @@ async fn main() -> Result<()> {
         base_globe_heights: heights::BaseGlobeHeights::new(resource_loader.clone()),
         resource_loader,
         layer_definition_cache: Arc::new(layer_definition_cache),
+        config_file_cache: Arc::new(config_file_cache),
         inline_owt_referenced_models_sources: Default::default(),
         raster_source_cache: terrarium::RasterSourceCache::new(
             config.raster_source_cache_size.as_u64(),

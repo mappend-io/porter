@@ -1,107 +1,213 @@
 use crate::config::Config;
 use crate::heights::{BaseGlobeHeights, CellHeights, DEFAULT_HEIGHTS_ABOVE, DEFAULT_HEIGHTS_BELOW};
 use crate::layer_definition::LayerDefinition;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use axum::http::StatusCode;
 use iri_string::types::{UriAbsoluteStr, UriReferenceStr};
 use moka::future::Cache;
 use resource_io::ResourceLoader;
 use s2::cellid::CellID;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
+use templates::Template;
+use templates::instance::Instance;
 
 #[derive(Clone)]
 pub struct AppState {
     pub config: Config,
     pub resource_loader: ResourceLoader,
     pub layer_definition_cache: Arc<Cache<String, Arc<LayerDefinition>>>,
+    /// The files in the layer config folder, by name without `.json`
+    pub config_file_cache: Arc<Cache<String, Arc<ConfigFile>>>,
     pub inline_owt_referenced_models_sources: crate::inline_owt_referenced_models::SourceCache,
     pub raster_source_cache: terrarium::RasterSourceCache,
     pub base_globe_heights: BaseGlobeHeights,
 }
 
+/// A file in the layer config folder
+pub enum ConfigFile {
+    /// A layer config, its id the file's name
+    Layer(Box<LayerDefinition>),
+    /// An instance of a template, expanded into its layers, their ids
+    /// `{file name}.{layer name}`
+    Instance(Vec<LayerDefinition>),
+}
+
+impl ConfigFile {
+    fn layer_ids(&self) -> Vec<String> {
+        match self {
+            ConfigFile::Layer(def) => vec![def.id.clone()],
+            ConfigFile::Instance(defs) => defs.iter().map(|def| def.id.clone()).collect(),
+        }
+    }
+}
+
+/// A config file's name, or an instance's
 fn is_valid_identifier(s: &str) -> bool {
     !s.is_empty()
         && s.chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
-/// The layer definition in `{id}.json` under the layer config URI, read
-/// directly rather than through the layer cache
-async fn read_layer_definition(
+/// A template layer's name, like `Population.BuildingPnt`, or a template's id,
+/// like `refined-ste-8.0`: identifiers joined by `.`
+fn is_valid_dotted(s: &str) -> bool {
+    s.split('.').all(is_valid_identifier)
+}
+
+/// The bytes of `path` under the layer config URI, read directly rather than
+/// through the block cache: they're cached as config files, for the layer
+/// definition TTL
+async fn read_config_path(
+    config: &Config,
+    resource_loader: &ResourceLoader,
+    path: &str,
+) -> Result<bytes::Bytes, resource_io::Error> {
+    let bad_uri = |e: &dyn std::fmt::Display| resource_io::Error::BadUri(e.to_string());
+    let root = UriAbsoluteStr::new(&config.layer_config_uri).map_err(|e| bad_uri(&e))?;
+    let relative = UriReferenceStr::new(path).map_err(|e| bad_uri(&e))?;
+    let resolved = relative.resolve_against(root).to_string();
+    let absolute = UriAbsoluteStr::new(&resolved).map_err(|e| bad_uri(&e))?;
+    resource_loader.read_async_uncached(absolute).await
+}
+
+/// The template `id`: `templates/{id}.json` under the layer config URI if
+/// there is one, else the one bundled with Porter
+async fn read_template(
     config: &Config,
     resource_loader: &ResourceLoader,
     id: &str,
-) -> Result<LayerDefinition> {
-    if !is_valid_identifier(id) {
-        bail!("Invalid id, must be a valid identifier");
+) -> Result<Template> {
+    if !is_valid_dotted(id) {
+        bail!("Invalid template id {id:?}");
     }
-    let root = UriAbsoluteStr::new(&config.layer_config_uri)?;
-    let file_name = format!("{id}.json");
-    let relative = UriReferenceStr::new(&file_name)?;
-    let resolved = relative.resolve_against(root).to_string();
-    let absolute = UriAbsoluteStr::new(&resolved)?;
-    // Bypass the size-bound cache, read directly here. We don't do it more
-    // often than layer definition ttl.
-    let bytes = resource_loader.read_async_uncached(absolute).await?;
-    let mut def = serde_json::from_slice::<LayerDefinition>(&bytes)?;
-    def.validate().map_err(anyhow::Error::msg)?;
-    def.id = id.to_string();
-    Ok(def)
+    match read_config_path(config, resource_loader, &format!("templates/{id}.json")).await {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .with_context(|| format!("Template templates/{id}.json doesn't parse")),
+        Err(e) if e.is_not_found() => templates::bundled(id)
+            .cloned()
+            .ok_or_else(|| anyhow!("No template {id}, bundled or in templates/")),
+        Err(e) => Err(e).with_context(|| format!("Could not read templates/{id}.json")),
+    }
 }
 
-/// The base globe giving `def`'s heights: its `heightsLayer`'s, or its own.
-/// The heights layer is read directly, not through the layer cache, so layers
-/// naming each other (or themselves) don't wait on each other's loads.
-async fn heights_base_globe_uri(
+/// `{name}.json` under the layer config URI: a layer config, or an instance,
+/// expanded
+async fn read_config_file(
     config: &Config,
     resource_loader: &ResourceLoader,
-    def: &LayerDefinition,
-) -> Option<String> {
-    let other = match &def.heights_layer {
-        Some(other) if *other != def.id => other,
-        _ => return def.base_globe_terrain_uri.clone(),
-    };
-    match read_layer_definition(config, resource_loader, other).await {
-        Ok(other_def) if other_def.base_globe_terrain_uri.is_some() => {
-            other_def.base_globe_terrain_uri
-        }
-        Ok(_) => {
-            tracing::warn!(
-                "Layer {}'s heightsLayer {other} has no baseGlobeTerrainUri, so the tiles \
-                 above its packages have no heights",
-                def.id
-            );
-            None
-        }
-        Err(e) => {
-            tracing::warn!(
-                "Layer {}'s heightsLayer {other} could not be loaded, so the tiles above its \
-                 packages have no heights: {e:#}",
-                def.id
-            );
-            None
-        }
+    name: &str,
+) -> Result<ConfigFile> {
+    if !is_valid_identifier(name) {
+        bail!("Invalid id, must be a valid identifier");
     }
+    let bytes = read_config_path(config, resource_loader, &format!("{name}.json")).await?;
+    let json: serde_json::Value = serde_json::from_slice(&bytes)?;
+    if json.get("template").is_none() {
+        let mut def = serde_json::from_value::<LayerDefinition>(json)?;
+        def.validate().map_err(anyhow::Error::msg)?;
+        def.id = name.to_string();
+        return Ok(ConfigFile::Layer(Box::new(def)));
+    }
+
+    let instance: Instance = serde_json::from_value(json).context("Not a valid instance")?;
+    let template = read_template(config, resource_loader, &instance.template).await?;
+    let mut defs = vec![];
+    for layer in instance.expand(name, &template)? {
+        let mut def = serde_json::from_value::<LayerDefinition>(layer.config.into())
+            .with_context(|| format!("Layer {} doesn't parse", layer.id))?;
+        def.validate()
+            .map_err(|e| anyhow!("Layer {}: {e}", layer.id))?;
+        def.id = layer.id;
+        def.instance = Some(name.to_string());
+        defs.push(def);
+    }
+    Ok(ConfigFile::Instance(defs))
 }
 
 impl AppState {
-    pub async fn get_layer_definition(&self, id: &str) -> Result<Arc<LayerDefinition>> {
-        if !is_valid_identifier(id) {
+    /// The config file `name`, cached for the layer definition TTL
+    async fn config_file(&self, name: &str) -> Result<Arc<ConfigFile>> {
+        let config = self.config.clone();
+        let resource_loader = self.resource_loader.clone();
+        let owned = name.to_string();
+        self.config_file_cache
+            .try_get_with(owned.clone(), async move {
+                read_config_file(&config, &resource_loader, &owned)
+                    .await
+                    .map(Arc::new)
+            })
+            .await
+            .map_err(|e| anyhow!("{e:#}"))
+    }
+
+    /// The layer `id` as its config file gives it, before its heights are
+    /// resolved: a layer config's, or an instance's layer
+    async fn find_layer(&self, id: &str) -> Result<LayerDefinition> {
+        let (name, layer) = match id.split_once('.') {
+            Some((name, layer)) => (name, Some(layer)),
+            None => (id, None),
+        };
+        if !is_valid_identifier(name) || layer.is_some_and(|l| !is_valid_dotted(l)) {
             bail!("Invalid id, must be a valid identifier");
         }
-        let config = self.config.clone();
+        match (&*self.config_file(name).await?, layer) {
+            (ConfigFile::Layer(def), None) => Ok((**def).clone()),
+            (ConfigFile::Instance(defs), Some(_)) => defs
+                .iter()
+                .find(|def| def.id == id)
+                .cloned()
+                .ok_or_else(|| anyhow!("Instance {name} has no layer {id}")),
+            (ConfigFile::Layer(_), Some(_)) => bail!("{name} is a layer, not an instance"),
+            (ConfigFile::Instance(_), None) => {
+                bail!("{name} is an instance: its layers are {name}.{{layer}}")
+            }
+        }
+    }
+
+    /// The base globe giving `def`'s heights: its `heightsLayer`'s, or its
+    /// own. The heights layer comes from its config file, not the layer cache,
+    /// so layers naming each other (or themselves) don't wait on each other's
+    /// loads.
+    async fn heights_base_globe_uri(&self, def: &LayerDefinition) -> Option<String> {
+        let other = match &def.heights_layer {
+            Some(other) if *other != def.id => other,
+            _ => return def.base_globe_terrain_uri.clone(),
+        };
+        match self.find_layer(other).await {
+            Ok(other_def) if other_def.base_globe_terrain_uri.is_some() => {
+                other_def.base_globe_terrain_uri
+            }
+            Ok(_) => {
+                tracing::warn!(
+                    "Layer {}'s heightsLayer {other} has no baseGlobeTerrainUri, so the tiles \
+                     above its packages have no heights",
+                    def.id
+                );
+                None
+            }
+            Err(e) => {
+                tracing::warn!(
+                    "Layer {}'s heightsLayer {other} could not be loaded, so the tiles above its \
+                     packages have no heights: {e:#}",
+                    def.id
+                );
+                None
+            }
+        }
+    }
+
+    pub async fn get_layer_definition(&self, id: &str) -> Result<Arc<LayerDefinition>> {
+        let this = self.clone();
         let id_owned = id.to_string();
-        let resource_loader = self.resource_loader.clone();
         self.layer_definition_cache
             .try_get_with(id_owned.clone(), async move {
-                let mut def = read_layer_definition(&config, &resource_loader, &id_owned).await?;
-                def.heights_base_globe_uri =
-                    heights_base_globe_uri(&config, &resource_loader, &def).await;
+                let mut def = this.find_layer(&id_owned).await?;
+                def.heights_base_globe_uri = this.heights_base_globe_uri(&def).await;
                 Ok::<_, anyhow::Error>(Arc::new(def))
             })
             .await
-            .map_err(|e| anyhow::anyhow!(e))
+            .map_err(|e| anyhow!(e))
             .context("Could not fetch layer definition")
     }
 
@@ -142,14 +248,16 @@ impl AppState {
         Ok(CellHeights::new(ranges, below, above))
     }
 
-    /// Every layer under the layer config URI that loads. A layer that doesn't
-    /// (unreadable, invalid JSON, or options this version doesn't support) is
-    /// logged and left out, so one broken definition doesn't take down the
-    /// others. Failing to list the layer config URI is still an error.
+    /// Every layer under the layer config URI that loads: each layer config,
+    /// and each instance's layers. A file or layer that doesn't load
+    /// (unreadable, invalid JSON, options this version doesn't support, a
+    /// missing template) is logged and left out, so one broken definition
+    /// doesn't take down the others. Failing to list the layer config URI is
+    /// still an error.
     pub async fn get_layer_definitions(&self) -> Result<Vec<Arc<LayerDefinition>>> {
         let root_uri = UriAbsoluteStr::new(&self.config.layer_config_uri)?;
 
-        let layer_ids: Vec<String> = self
+        let names: Vec<String> = self
             .resource_loader
             .list_items_nonrecursive_async(root_uri)
             .await?
@@ -163,19 +271,28 @@ impl AppState {
             })
             .collect();
 
-        let tasks: Vec<_> = layer_ids
+        let files = futures::future::join_all(names.into_iter().map(|name| async move {
+            let file = self.config_file(&name).await;
+            (name, file)
+        }))
+        .await;
+        let ids: Vec<String> = files
             .into_iter()
-            .map(|id| {
-                let this = self.clone();
-                async move {
-                    let result = this.get_layer_definition(&id).await;
-                    (id, result)
+            .flat_map(|(name, file)| match file {
+                Ok(file) => file.layer_ids(),
+                Err(e) => {
+                    tracing::warn!("Skipping layer {name}: {e:#}");
+                    vec![]
                 }
             })
             .collect();
 
-        let results = futures::future::join_all(tasks).await;
-        let definitions = results
+        let results = futures::future::join_all(ids.into_iter().map(|id| async move {
+            let result = self.get_layer_definition(&id).await;
+            (id, result)
+        }))
+        .await;
+        let definitions: Vec<Arc<LayerDefinition>> = results
             .into_iter()
             .filter_map(|(id, result)| match result {
                 Ok(def) => Some(def),
@@ -185,6 +302,27 @@ impl AppState {
                 }
             })
             .collect();
+
+        // Cesium ion clients find layers by asset id
+        let mut by_asset_id: BTreeMap<i64, Vec<&str>> = BTreeMap::new();
+        for def in &definitions {
+            by_asset_id.entry(def.asset_id).or_default().push(&def.id);
+        }
+        // Said once a process: /layers is asked for often
+        static WARNED: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<String>>> =
+            std::sync::LazyLock::new(Default::default);
+        for (asset_id, ids) in by_asset_id.iter().filter(|(_, ids)| ids.len() > 1) {
+            let message = format!(
+                "Layers {} share asset id {asset_id}: Cesium ion clients get the first",
+                ids.join(", ")
+            );
+            if WARNED
+                .lock()
+                .is_ok_and(|mut warned| warned.insert(message.clone()))
+            {
+                tracing::warn!("{message}");
+            }
+        }
         Ok(definitions)
     }
 }
@@ -225,6 +363,7 @@ mod tests {
             config,
             resource_loader: ResourceLoader::new(ResourceLoaderConfig::default()).await,
             layer_definition_cache: Arc::new(Cache::new(16)),
+            config_file_cache: Arc::new(Cache::new(16)),
             inline_owt_referenced_models_sources: Default::default(),
             base_globe_heights: BaseGlobeHeights::new(
                 ResourceLoader::new(ResourceLoaderConfig::default()).await,
@@ -315,5 +454,116 @@ mod tests {
         // Where heights come from is part of the hash
         let hash = |id: &str| resolved.iter().find(|(i, ..)| *i == id).unwrap().2.clone();
         assert_ne!(hash("vectors"), hash("plain"));
+    }
+
+    #[tokio::test]
+    async fn instances_expand_into_their_templates_layers() {
+        let dir = std::env::temp_dir().join(format!("porter-instances-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("templates")).unwrap();
+        std::fs::write(dir.join("plain.json"), VALID_LAYER).unwrap();
+        let instance = |template: &str| {
+            serde_json::json!({
+                "template": template,
+                "sourceRoot": "s3://bucket/ngc/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/",
+                "coverageTokens": ["3"],
+                "baseGlobeTerrainUri": "s3://bucket/globe/terrain.3tz",
+                "version": 1,
+                "include": ["terrain", "Population.BuildingPnt", "Population.BuildingMdl"],
+                "layers": { "Population.BuildingMdl": { "assetId": 5 } },
+            })
+            .to_string()
+        };
+        std::fs::write(dir.join("ngc.json"), instance("refined-ste-8.0")).unwrap();
+        std::fs::write(dir.join("broken.json"), instance("no-such-template")).unwrap();
+
+        let app = state(&dir).await;
+        let layers = app.get_layer_definitions().await.unwrap();
+        let mut ids: Vec<_> = layers.iter().map(|l| l.id.as_str()).collect();
+        ids.sort();
+        assert_eq!(
+            ids,
+            [
+                "ngc.Population.BuildingMdl",
+                "ngc.Population.BuildingPnt",
+                "ngc.terrain",
+                "plain"
+            ]
+        );
+
+        let buildings = app
+            .get_layer_definition("ngc.Population.BuildingPnt")
+            .await
+            .unwrap();
+        assert_eq!(buildings.instance.as_deref(), Some("ngc"));
+        assert_eq!(
+            buildings.source_uri_content_template,
+            "s3://bucket/ngc/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/vectors/Population/BuildingPnt.3tz"
+        );
+        assert_eq!(buildings.heights_layer.as_deref(), Some("ngc.terrain"));
+        // Its heights come from the instance's terrain's base globe
+        assert_eq!(
+            buildings.heights_base_globe_uri.as_deref(),
+            Some("s3://bucket/globe/terrain.3tz")
+        );
+        assert_eq!(
+            buildings.asset_id,
+            templates::instance::asset_id("ngc.Population.BuildingPnt")
+        );
+        let models = app
+            .get_layer_definition("ngc.Population.BuildingMdl")
+            .await
+            .unwrap();
+        assert_eq!(models.asset_id, 5);
+        assert!(
+            app.get_layer_definition("plain")
+                .await
+                .unwrap()
+                .instance
+                .is_none()
+        );
+
+        for missing in [
+            "ngc",
+            "ngc.Population.NoSuchPnt",
+            "plain.terrain",
+            "ngc..terrain",
+            "broken.terrain",
+        ] {
+            assert!(
+                app.get_layer_definition(missing).await.is_err(),
+                "{missing}"
+            );
+        }
+
+        // A template in templates/ is used over the bundled one of its id
+        let mut template = templates::bundled("refined-ste-8.0").unwrap().clone();
+        template.layers.retain(|l| l.name == "terrain");
+        template.layers[0]
+            .config
+            .insert("description".into(), "Overridden".into());
+        std::fs::write(
+            dir.join("templates/refined-ste-8.0.json"),
+            serde_json::to_string(&template).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("ngc.json"),
+            instance("refined-ste-8.0")
+                .replace(
+                    r#""include":["terrain","Population.BuildingPnt","Population.BuildingMdl"],"#,
+                    "",
+                )
+                .replace(r#""layers":{"Population.BuildingMdl":{"assetId":5}},"#, ""),
+        )
+        .unwrap();
+        let fresh = state(&dir).await;
+        let overridden = fresh.get_layer_definition("ngc.terrain").await;
+        let listed = fresh.get_layer_definitions().await.unwrap().len();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(
+            overridden.unwrap().description.as_deref(),
+            Some("Overridden")
+        );
+        assert_eq!(listed, 2);
     }
 }

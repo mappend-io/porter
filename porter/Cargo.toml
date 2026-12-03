@@ -39,6 +39,7 @@ tower-http = { version = "0.6.8", features = ["compression-gzip", "compression-z
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 transforms = { workspace = true}
+templates = { path = "../templates" }
 gltf_arc = { workspace = true}
 gltf_types = { workspace = true}
 gltf_io = { workspace = true}
