@@ -1,8 +1,9 @@
-# Refined STE 3D Terrain Pack 8.0: generates ../../bundled/refined-ste-8.0.json, the layers
-# of a dataset of these packs. Regenerate when the data model changes:
+# Refined STE 3D Terrain Pack 8.0: generates a template per variant (see the
+# end), ../../bundled/refined-ste-8.0-{variant}.json, the layers of a dataset
+# of these packs. Regenerate when this or the data model changes:
 #
 #   cargo run -p templates --bin make-template -- templates/sources/refined-ste-8.0/product.toml \
-#       --output templates/bundled/refined-ste-8.0.json
+#       --output-dir templates/bundled
 
 [product]
 id = "refined-ste-8.0"
@@ -79,7 +80,7 @@ schema = "tileset-schema.json"
 properties = { schema = "wff/18", wff_version = "1.8" }
 
 [tileset.terrain]
-properties = { capture_platform = "SATELLITE", capture_sensor = "ELECTRO_OPTICAL", geometry_model = "BARE_EARTH", max_leaf_texture_resolution = 0.5, min_leaf_texture_resolution = 0.5, texture_features = ["owt_lulc"] }
+properties = { capture_platform = "SATELLITE", capture_sensor = "ELECTRO_OPTICAL", geometry_model = "BARE_EARTH", texture_features = ["owt_lulc"] }
 extensions_used = ["3DTILES_content_gltf", "VRICON_class"]
 extensions_required = ["3DTILES_content_gltf"]
 
@@ -100,3 +101,18 @@ extensions = { MAXAR_content_geojson = { extras = { draftVersion = "0.0.0" } } }
 # Models inlined from points, served as glTF
 [tileset.models]
 properties = { geometry_model = "OBJECTS" }
+
+# The variants of the product, each a template of its own
+# (refined-ste-8.0-{variant}): what's set here is merged over the rest.
+
+# RVCT: 0.5m leaf data at S2 L13
+[variants.rvct]
+levels.terrain.max = 13
+tileset.terrain.properties.max_leaf_texture_resolution = 0.5
+tileset.terrain.properties.min_leaf_texture_resolution = 0.5
+
+# NGC: 1.0m leaf data at S2 L12
+[variants.ngc]
+levels.terrain.max = 12
+tileset.terrain.properties.max_leaf_texture_resolution = 1.0
+tileset.terrain.properties.min_leaf_texture_resolution = 1.0

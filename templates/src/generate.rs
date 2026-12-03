@@ -12,6 +12,60 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// The inputs a TOML description gives: the description itself, or with
+/// `[variants.<name>]` sections, one per variant, each its section merged over
+/// the rest of the description. A variant's product id is `{id}-{name}` and its
+/// name `{name} ({NAME})`, unless the variant sets them.
+pub fn inputs(toml_text: &str) -> Result<Vec<Input>> {
+    let mut base: toml::Table = toml::from_str(toml_text)?;
+    let variants = match base.remove("variants") {
+        None => return Ok(vec![base.try_into()?]),
+        Some(toml::Value::Table(variants)) if !variants.is_empty() => variants,
+        Some(_) => bail!("variants must be a table of variants"),
+    };
+    let product = |key: &str| -> Result<String> {
+        base.get("product")
+            .and_then(|p| p.get(key))
+            .and_then(toml::Value::as_str)
+            .map(str::to_string)
+            .with_context(|| format!("product.{key} is missing"))
+    };
+    let (id, name) = (product("id")?, product("name")?);
+    variants
+        .into_iter()
+        .map(|(variant, overrides)| {
+            let toml::Value::Table(overrides) = overrides else {
+                bail!("variants.{variant} must be a table");
+            };
+            let mut merged = base.clone();
+            let defaults: toml::Table = toml::from_str(&format!(
+                "[product]\nid = {:?}\nname = {:?}\n",
+                format!("{id}-{variant}"),
+                format!("{name} ({})", variant.to_uppercase()),
+            ))?;
+            merge(&mut merged, defaults);
+            merge(&mut merged, overrides);
+            merged
+                .try_into()
+                .with_context(|| format!("Variant {variant}"))
+        })
+        .collect()
+}
+
+/// `overrides` merged into `table`: tables key by key, anything else replaced
+fn merge(table: &mut toml::Table, overrides: toml::Table) {
+    for (key, value) in overrides {
+        match (table.get_mut(&key), value) {
+            (Some(toml::Value::Table(existing)), toml::Value::Table(value)) => {
+                merge(existing, value)
+            }
+            (_, value) => {
+                table.insert(key, value);
+            }
+        }
+    }
+}
+
 /// The generator's TOML input
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1152,5 +1206,43 @@ mod tests {
         assert!(generate(&not_placing).is_err());
         let orphan_level = INPUT.replace(r#"inline = ["AL013"]"#, "inline = []");
         assert!(generate(&orphan_level).is_err());
+    }
+
+    #[test]
+    fn variants_are_merged_over_the_description() {
+        assert_eq!(inputs(INPUT).unwrap()[0].product.id, "refined-ste-8.0");
+
+        let with_variants = format!(
+            "{INPUT}\n{}",
+            r#"
+            [variants.rvct]
+            levels.terrain.max = 13
+            tileset.terrain.properties.max_leaf_texture_resolution = 0.5
+
+            [variants.ngc]
+            product.name = "NGC globe"
+            tileset.terrain.properties.max_leaf_texture_resolution = 1.0
+            "#
+        );
+        let variants = inputs(&with_variants).unwrap();
+        let ids: Vec<_> = variants.iter().map(|v| v.product.id.as_str()).collect();
+        assert_eq!(ids, ["refined-ste-8.0-ngc", "refined-ste-8.0-rvct"]);
+        let (ngc, rvct) = (&variants[0], &variants[1]);
+        assert_eq!(ngc.product.name, "NGC globe");
+        assert_eq!(rvct.product.name, "Refined STE 3D Terrain Pack 8.0 (RVCT)");
+        // Tables merge key by key: the rest of what they override stays
+        assert_eq!((rvct.levels.terrain.min, rvct.levels.terrain.max), (7, 13));
+        assert_eq!((ngc.levels.terrain.min, ngc.levels.terrain.max), (7, 12));
+        let resolution =
+            |v: &Input| v.tileset.terrain.properties["max_leaf_texture_resolution"].clone();
+        assert_eq!(resolution(rvct), json!(0.5));
+        assert_eq!(resolution(ngc), json!(1.0));
+        assert_eq!(
+            rvct.tileset.terrain.properties["geometry_model"],
+            json!("BARE_EARTH")
+        );
+
+        let typo = format!("{INPUT}\n[variants.rvct]\nlevels.terrain.maxx = 13\n");
+        assert!(inputs(&typo).is_err());
     }
 }

@@ -219,7 +219,7 @@ inlining the buildings, bridge spans and bridge piers.
 
 ```json
 {
-    "template": "refined-ste-8.0",
+    "template": "refined-ste-8.0-ngc",
     "sourceRoot": "s3://bucket/dataset/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/",
     "coverageTokens": ["1", "3", "5", "7", "9", "b"],
     "baseGlobeTerrainUri": "s3://bucket/base_globe/terrain.3tz",
@@ -256,9 +256,11 @@ Each layer's `assetId` is a hash of its id, so it's stable and differs between
 instances; set it in `layers` to keep one a client already uses. Porter logs
 layers that share an asset id at `warn`.
 
-Templates are bundled with Porter. A template file in a `templates/` folder
+Porter bundles two templates, variants of the Refined STE 3D Terrain Pack 8.0:
+`refined-ste-8.0-ngc` (1.0m leaf data at S2 L12) and `refined-ste-8.0-rvct`
+(0.5m leaf data at S2 L13). Templates are bundled with Porter. A template file in a `templates/` folder
 under the layer config URI, named after its id
-(`templates/refined-ste-8.0.json`), is used in place of the bundled one.
+(`templates/refined-ste-8.0-ngc.json`), is used in place of the bundled one.
 Templates are generated from a TOML description of the product and the OWT
 data model with `make-template`; see `templates/README.md` in
 Porter's source.

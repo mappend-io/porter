@@ -473,7 +473,7 @@ mod tests {
             })
             .to_string()
         };
-        std::fs::write(dir.join("ngc.json"), instance("refined-ste-8.0")).unwrap();
+        std::fs::write(dir.join("ngc.json"), instance("refined-ste-8.0-ngc")).unwrap();
         std::fs::write(dir.join("broken.json"), instance("no-such-template")).unwrap();
 
         let app = state(&dir).await;
@@ -536,19 +536,19 @@ mod tests {
         }
 
         // A template in templates/ is used over the bundled one of its id
-        let mut template = templates::bundled("refined-ste-8.0").unwrap().clone();
+        let mut template = templates::bundled("refined-ste-8.0-ngc").unwrap().clone();
         template.layers.retain(|l| l.name == "terrain");
         template.layers[0]
             .config
             .insert("description".into(), "Overridden".into());
         std::fs::write(
-            dir.join("templates/refined-ste-8.0.json"),
+            dir.join("templates/refined-ste-8.0-ngc.json"),
             serde_json::to_string(&template).unwrap(),
         )
         .unwrap();
         std::fs::write(
             dir.join("ngc.json"),
-            instance("refined-ste-8.0")
+            instance("refined-ste-8.0-ngc")
                 .replace(
                     r#""include":["terrain","Population.BuildingPnt","Population.BuildingMdl"],"#,
                     "",

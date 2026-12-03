@@ -1,6 +1,6 @@
 {
-  "id": "refined-ste-8.0",
-  "name": "Refined STE 3D Terrain Pack 8.0",
+  "id": "refined-ste-8.0-ngc",
+  "name": "Refined STE 3D Terrain Pack 8.0 (NGC)",
   "refinedTpVersion": "8.0",
   "dataModelVersion": "05-18-2026_1_4b0edb70aa",
   "tilesetSchema": {
@@ -260,7 +260,7 @@
         }
       }
     },
-    "id": "refined_ste_8_0"
+    "id": "refined_ste_8_0_ngc"
   },
   "layers": [
     {
@@ -394,8 +394,8 @@
             "content_type": "MESH",
             "data_model_version": "05-18-2026_1_4b0edb70aa",
             "geometry_model": "BARE_EARTH",
-            "max_leaf_texture_resolution": 0.5,
-            "min_leaf_texture_resolution": 0.5,
+            "max_leaf_texture_resolution": 1.0,
+            "min_leaf_texture_resolution": 1.0,
             "name": "Refined Terrain",
             "refined_tp_version": "8.0",
             "schema": "wff/18",
