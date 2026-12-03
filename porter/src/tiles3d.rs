@@ -34,9 +34,9 @@ pub struct Tileset {
     pub geometric_error: f64,
     // metadata, groups, statistics, schema or schemaUri and properties
     // (deprecated) are kept in root_property
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub extensions_used: Vec<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub extensions_required: Vec<String>,
     #[serde(flatten)]
     pub root_property: RootProperty,
