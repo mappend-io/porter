@@ -1,7 +1,7 @@
-# Refined STE 3D Terrain Pack 8.0: generates refined-ste-8.0.json, the layers
+# Refined STE 3D Terrain Pack 8.0: generates ../../bundled/refined-ste-8.0.json, the layers
 # of a dataset of these packs. Regenerate when the data model changes:
 #
-#   cargo run -p templates --bin make-template -- templates/bundled/refined-ste-8.0.toml \
+#   cargo run -p templates --bin make-template -- templates/sources/refined-ste-8.0/product.toml \
 #       --output templates/bundled/refined-ste-8.0.json
 
 [product]

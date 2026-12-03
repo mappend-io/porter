@@ -260,7 +260,7 @@ Templates are bundled with Porter. A template file in a `templates/` folder
 under the layer config URI, named after its id
 (`templates/refined-ste-8.0.json`), is used in place of the bundled one.
 Templates are generated from a TOML description of the product and the OWT
-data model with `make-template`; see `templates/bundled/refined-ste-8.0.toml` in
+data model with `make-template`; see `templates/README.md` in
 Porter's source.
 
 ## Changing layer definitions

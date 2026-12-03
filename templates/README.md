@@ -1,0 +1,24 @@
+# Layer templates
+
+A template lists every layer of a product, like a Refined STE 3D Terrain Pack
+8.0, as layer config fragments that an instance (one dataset of the product)
+fills in. See "Templates and instances" in `docs/guide/layer-definitions.md`.
+
+- `bundled/`: the generated templates, compiled into Porter (see
+  `BUNDLED_JSON` in `src/lib.rs`). Generated: don't edit them by hand.
+- `sources/<template>/`: what each was generated from. `product.toml`
+  describes the product and names the OWT data model it's built from; the
+  other files are ones it refers to.
+
+To regenerate a template, for example after changing its `product.toml` or
+for a new data model:
+
+    cargo run -p templates --bin make-template -- templates/sources/refined-ste-8.0/product.toml \
+        --output templates/bundled/refined-ste-8.0.json
+
+The data model isn't in this repository: `product.toml` names where it is,
+and `--data-model <file>` gives another. Nothing checks that a bundled
+template is current with its sources, so regenerate and commit both together.
+
+To add a template, add its sources, generate it into `bundled/`, and list it in
+`BUNDLED_JSON`.

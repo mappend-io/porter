@@ -1,7 +1,7 @@
 //! Generate a layer template from a product's TOML description and the OWT
 //! data model it names:
 //!
-//!     cargo run -p templates --bin make-template -- templates/bundled/refined-ste-8.0.toml \
+//!     cargo run -p templates --bin make-template -- templates/sources/refined-ste-8.0/product.toml \
 //!         --output templates/bundled/refined-ste-8.0.json
 
 use anyhow::{Context, Result};
