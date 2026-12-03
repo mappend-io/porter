@@ -1,0 +1,67 @@
+# Refined STE 3D Terrain Pack 8.0: generates refined-ste-8.0.json, the layers
+# of a dataset of these packs. Regenerate when the data model changes:
+#
+#   cargo run -p templates --bin make-template -- templates/bundled/refined-ste-8.0.toml \
+#       --output templates/bundled/refined-ste-8.0.json
+
+[product]
+id = "refined-ste-8.0"
+name = "Refined STE 3D Terrain Pack 8.0"
+refined_tp_version = "8.0"
+
+[data_model]
+path = "~/proj/vantor/dapper/share/owt/data_model/OWT_Data_Model_internal_single_json_Sprint_63_v1_4b0edb70aa.json"
+
+# Where things are in a pack, from its root (vricon_ste_refined/)
+[layout]
+terrain = "terrain.3tz"
+vectors = "vectors/{group}/{name}{suffix}.3tz"
+suffixes = { point = "Pnt", curve = "Crv", surface = "Srf" }
+schemas = "extensions/MAXAR_content_geojson/properties/{fcode}_{geometry}.schema.json"
+
+[levels]
+package = 7
+# The base globe backfills above min; how deep tiles go comes from the packages
+terrain = { min = 7, max = 12 }
+# The level of vector content, which the Features endpoint and the model
+# transform read
+vectors = 12
+
+# Geometric errors at level 0 of the tiles Porter builds above the packages
+[geometric_error]
+terrain = 131072
+vectors = 4096
+# Model layers, and the point layers that place models
+models = 16384
+
+# Draped (2D) or not, by geometry, then exceptions as {fcode}_{geometry}
+[dimensions]
+point = "3d"
+curve = "3d"
+surface = "2d"
+three_d = ["AL013_surface", "BA040_surface", "BH082_surface"]
+
+# Layers the data model doesn't define
+[[extra_layers]]
+group = "Navmesh"
+name = "Navmesh32m"
+fcode = "NAVMESH_32M"
+geometry = "surface"
+
+[[extra_layers]]
+group = "Navmesh"
+name = "Navmesh64m"
+fcode = "NAVMESH_64M"
+geometry = "surface"
+
+# Point layers also served as inlined models (Mdl): buildings, bridge spans
+# and bridge piers. "all" would be every point layer whose features carry
+# OWT_MDL.
+[models]
+inline = ["AL013", "AQ045", "AQ056"]
+tile_level = { AL013 = 14 }
+
+[terrain.rasters]
+elevation = "dtm/{FACE}/{LEVEL}/{COL}/{ROW}.tif"
+imagery = "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg"
+classes = { lulc = { content = "lulc/{FACE}/{LEVEL}/{COL}/{ROW}.png", colors = "lulc-colors.toml" } }

@@ -1,0 +1,47 @@
+//! Layer templates: every layer of a product, like a Refined STE 3D Terrain
+//! Pack, as layer config fragments that an instance (one dataset of that
+//! product) fills in. `make-template` generates them from a TOML description
+//! of the product and the OWT data model.
+
+pub mod generate;
+
+use serde::{Deserialize, Serialize};
+
+/// In a fragment's strings: the instance's `sourceRoot`, the pack's root with
+/// `{CONTENT_ROOT_TOKEN}` in it
+pub const SOURCE_ROOT: &str = "{SOURCE_ROOT}";
+/// In a fragment's strings: the instance's id, to name its other layers
+pub const INSTANCE: &str = "{INSTANCE}";
+/// In a fragment's strings: the instance's `baseGlobeTerrainUri`. A field
+/// that is only this is left out when the instance has none.
+pub const BASE_GLOBE_TERRAIN_URI: &str = "{BASE_GLOBE_TERRAIN_URI}";
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Template {
+    /// What instances name it by, e.g. `refined-ste-8.0`
+    pub id: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refined_tp_version: Option<String>,
+    /// The OWT data model the layers come from, as packages'
+    /// `data_model_version` gives it
+    pub data_model_version: String,
+    /// Terrain first, then the vector layers by name, each model layer after
+    /// the point layer it's made from
+    pub layers: Vec<TemplateLayer>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TemplateLayer {
+    /// The layer's name in the instance, its id after `{instance}.`:
+    /// `terrain`, `Population.BuildingPnt`
+    pub name: String,
+    /// A layer config, without what the instance gives: coverage tokens,
+    /// version and asset id
+    pub config: serde_json::Map<String, serde_json::Value>,
+    /// The group a package gives the layer in its tileset, without what only a
+    /// package can say: its token in the name, and whether it has models
+    pub group: serde_json::Value,
+}

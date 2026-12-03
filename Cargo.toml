@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["porter", "gltf_io", "gltf_arc", "gltf_types", "resource_io", "transforms", "terrarium"]
+members = ["porter", "gltf_io", "gltf_arc", "gltf_types", "resource_io", "transforms", "terrarium", "templates"]
 
 [workspace.package]
 version = "0.0.0-dev"
