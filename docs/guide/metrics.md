@@ -33,6 +33,8 @@ these metrics.
 
 - `porter_content_3dtiles_tiles_total`: 3D Tiles content payloads served from
   source data
+- `porter_package_tilesets_total`: Packages' tiles for their cells served at
+  `c/{token}/tileset.json`, the tops of the packages' own tiles
 - `porter_low_res_globe_passthrough_tiles_total`: Payloads served from a
   layer's `baseGlobeTerrainUri` backfill
 - `porter_archive_entry_passthrough_total`: Payloads sent with their archive
@@ -127,6 +129,6 @@ A low hit rate under steady traffic suggests increasing
 ### Archive prefetch
 
 - `porter_archive_prefetches_total`: Background archive opens started while
-  serving a generated tileset above a layer's content levels. An archive that
-  is already open is not read again, so this counts tileset requests, not S3
-  reads.
+  serving the tile above a layer's packages, one per package under it. An
+  archive that is already open is not read again, so this counts packages
+  asked for, not S3 reads.

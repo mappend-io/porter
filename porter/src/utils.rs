@@ -1,14 +1,17 @@
+use crate::s2_utils::{cell_id_from_face_level_col_row, is_valid_cell};
 use crate::tiles3d;
 use anyhow::Result;
 use glam::{DMat4, DVec3};
 use iri_string::types::{UriAbsoluteStr, UriAbsoluteString, UriReferenceStr};
 use resource_io::ResourceLoader;
+use s2::cellid::CellID;
 use serde::{Deserialize, Serialize};
 
+/// The S2 cell of a tile, as packages name it: `{ "face": 1, "level": 7,
+/// "index": [106, 102] }`
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TileExtMaxarGrid {
-    bounding_box: [f64; 6],
     face: i32,
     index: [i32; 2],
     level: i32,
@@ -56,55 +59,69 @@ fn rewrite_tile_uris_relative_to_root(
     Ok(())
 }
 
-pub async fn get_content_root_tileset(
+/// The package's tile for `cell`, made the root of the package's tileset: the
+/// tileset Porter serves at the package root, `c/{token}/tileset.json`, for a
+/// package whose tileset is at `root_tileset_uri`. The tile is found by its
+/// `MAXAR_grid` cell, through the package's external tilesets. A package
+/// whose tiles don't name their cells is served with its own root.
+pub async fn get_package_tileset(
     resource_loader: ResourceLoader,
     root_tileset_uri: &UriAbsoluteStr,
-    content_level: i32,
+    cell: CellID,
 ) -> Result<tiles3d::Tileset> {
     let bytes = resource_loader.read_async(root_tileset_uri).await?;
     let root_tileset = serde_json::from_slice::<tiles3d::Tileset>(&bytes)?;
 
-    // We are seeking out a single tiles3d::Tile that has the MAXAR_grid extension on it with a level value of content_level.
-    // We will then slurp out that one tile and make it the root of a new tileset and return it.
-    // We probably have to recurse into external tilesets.
-
-    let (mut tile, tile_base_uri) = find_tile_at_level(
+    let Some((mut tile, tile_base_uri)) = find_cell_tile(
         resource_loader.clone(),
         root_tileset_uri,
         &root_tileset.root,
-        content_level,
+        cell,
     )
     .await?
-    .ok_or_else(|| anyhow::anyhow!("No tile found at level {content_level}"))?;
-
-    // TODO: Go through any URIs in root and rewrite them based on where we slurped this from.
-    // Since this is being mapped to /<tileset_id>/<some_hash>/content/top, if we slurped it from xyz.3tz/4/4/12/34.json, it might reference
-    // children as ../../8/123/456.json. But that won't work if we serve this from top.
-    // So we somehow need to return the uri we pulled the data from in find_tile_at_level, and turn a ../../8/123/456.json to 8/123/456.json.
-    rewrite_tile_uris_relative_to_root(&mut tile, &tile_base_uri, root_tileset_uri)?;
-
-    let tileset = tiles3d::Tileset {
-        root: tile,
-        ..root_tileset
+    else {
+        return Ok(root_tileset);
     };
 
-    Ok(tileset)
+    // The tile may come from an external tileset elsewhere in the package,
+    // e.g. 1/4/13/12.json, referring to its children as ../../../1/8/212/204.json.
+    // Served from the package root, they are 1/8/212/204.json.
+    rewrite_tile_uris_relative_to_root(&mut tile, &tile_base_uri, root_tileset_uri)?;
+
+    Ok(tiles3d::Tileset {
+        root: tile,
+        ..root_tileset
+    })
 }
 
+/// The S2 cell a tile names in its `MAXAR_grid` extension, if any
+fn maxar_grid_cell(tile: &tiles3d::Tile) -> Option<CellID> {
+    let grid = tile
+        .root_property
+        .get_extension::<TileExtMaxarGrid>("MAXAR_grid")?;
+    let [col, row] = grid.index;
+    let face = u8::try_from(grid.face).ok()?;
+    is_valid_cell(face, grid.level, col, row)
+        .then(|| cell_id_from_face_level_col_row(face, grid.level, col, row))
+}
+
+/// The tile for `cell` under `tile`, and the URI of the tileset holding it.
+/// Only tiles whose cell holds `cell`, or that don't name one, are searched,
+/// so the search reads one branch of the package.
 #[async_recursion::async_recursion]
-async fn find_tile_at_level(
+async fn find_cell_tile(
     resource_loader: ResourceLoader,
     base_uri: &UriAbsoluteStr,
     tile: &tiles3d::Tile,
-    content_level: i32,
+    cell: CellID,
 ) -> Result<Option<(tiles3d::Tile, UriAbsoluteString)>> {
-    // Check if this tile has the MAXAR_grid extension at the right level
-    if let Some(ext) = tile
-        .root_property
-        .get_extension::<TileExtMaxarGrid>("MAXAR_grid")
-        && ext.level == content_level
-    {
-        return Ok(Some((tile.clone(), base_uri.to_owned())));
+    if let Some(tile_cell) = maxar_grid_cell(tile) {
+        if tile_cell == cell {
+            return Ok(Some((tile.clone(), base_uri.to_owned())));
+        }
+        if !tile_cell.contains(&cell) {
+            return Ok(None);
+        }
     }
 
     if let Some(content) = &tile.content
@@ -115,11 +132,11 @@ async fn find_tile_at_level(
         let external_uri = UriAbsoluteStr::new(&resolved_external_uri)?;
         let bytes = resource_loader.read_async(external_uri).await?;
         let external_tileset = serde_json::from_slice::<tiles3d::Tileset>(&bytes)?;
-        if let Some(found) = find_tile_at_level(
+        if let Some(found) = find_cell_tile(
             resource_loader.clone(),
             external_uri,
             &external_tileset.root,
-            content_level,
+            cell,
         )
         .await?
         {
@@ -128,9 +145,7 @@ async fn find_tile_at_level(
     }
 
     for child in &tile.children {
-        if let Some(found) =
-            find_tile_at_level(resource_loader.clone(), base_uri, child, content_level).await?
-        {
+        if let Some(found) = find_cell_tile(resource_loader.clone(), base_uri, child, cell).await? {
             return Ok(Some(found));
         }
     }
@@ -230,4 +245,188 @@ pub fn local_to_ecef_with_rotation(
     // TODO: Make sure caller is mapping AOO to this rotation properly
     let heading = DMat4::from_rotation_y(-rot_y_deg.to_radians());
     placement * heading
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use resource_io::ResourceLoaderConfig;
+    use serde_json::json;
+
+    fn grid(level: i32, col: i32, row: i32) -> serde_json::Value {
+        json!({ "MAXAR_grid": { "face": 1, "level": level, "index": [col, row] } })
+    }
+
+    fn region() -> serde_json::Value {
+        json!({ "region": [2.09, 0.41, 2.11, 0.42, -63.5, 1407.2] })
+    }
+
+    /// Writes `files` as a package directory and returns its tileset's URI
+    fn package(name: &str, files: &[(&str, serde_json::Value)]) -> (std::path::PathBuf, String) {
+        let dir = std::env::temp_dir().join(format!("porter-{name}-{}", std::process::id()));
+        for (path, json) in files {
+            let path = dir.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, json.to_string()).unwrap();
+        }
+        let uri = format!("file://{}/tileset.json", dir.display());
+        (dir, uri)
+    }
+
+    async fn package_tileset(uri: &str) -> Result<tiles3d::Tileset> {
+        let loader = ResourceLoader::new(ResourceLoaderConfig::default()).await;
+        get_package_tileset(
+            loader,
+            UriAbsoluteStr::new(uri).unwrap(),
+            CellID::from_token("34694"),
+        )
+        .await
+    }
+
+    #[tokio::test]
+    async fn package_tilesets_are_rooted_at_the_package_cell() {
+        // Like a vector package: a root without a cell, then its ancestors' tiles
+        // down to the package cell, 1/7/106/102, in external tilesets. Tilesets
+        // that don't hold the package cell, and those below it, aren't written:
+        // reading them would fail the test.
+        let (dir, uri) = package(
+            "package-tileset",
+            &[
+                (
+                    "tileset.json",
+                    json!({
+                        "asset": { "version": "1.1" },
+                        "geometricError": 131072.0,
+                        "metadata": { "class": "tileset", "properties": { "content_type": "VECTOR" } },
+                        "root": {
+                            "boundingVolume": region(), "geometricError": 131072.0,
+                            "refine": "REPLACE",
+                            "children": [{
+                                "boundingVolume": region(), "geometricError": 131072.0,
+                                "content": { "uri": "1/0/0/0.json" }, "extensions": grid(0, 0, 0)
+                            }]
+                        }
+                    }),
+                ),
+                (
+                    "1/0/0/0.json",
+                    json!({
+                        "asset": { "version": "1.1" }, "geometricError": 131072.0,
+                        "root": {
+                            "boundingVolume": region(), "geometricError": 131072.0,
+                            "extensions": grid(0, 0, 0),
+                            "children": [
+                                {
+                                    "boundingVolume": region(), "geometricError": 8192.0,
+                                    "content": { "uri": "../../../1/4/12/12.json" },
+                                    "extensions": grid(4, 12, 12)
+                                },
+                                {
+                                    "boundingVolume": region(), "geometricError": 8192.0,
+                                    "content": { "uri": "../../../1/4/13/12.json" },
+                                    "extensions": grid(4, 13, 12)
+                                }
+                            ]
+                        }
+                    }),
+                ),
+                (
+                    "1/4/13/12.json",
+                    json!({
+                        "asset": { "version": "1.1" }, "geometricError": 8192.0,
+                        "root": {
+                            "boundingVolume": region(), "geometricError": 8192.0,
+                            "extensions": grid(4, 13, 12),
+                            "children": [{
+                                "boundingVolume": region(), "geometricError": 1024.0,
+                                "extensions": grid(7, 106, 102),
+                                "children": [{
+                                    "boundingVolume": region(), "geometricError": 512.0,
+                                    "content": { "uri": "../../../1/8/212/204.json" },
+                                    "extensions": grid(8, 212, 204)
+                                }]
+                            }]
+                        }
+                    }),
+                ),
+            ],
+        );
+
+        let tileset = package_tileset(&uri).await;
+        std::fs::remove_dir_all(&dir).unwrap();
+        let tileset = tileset.unwrap();
+
+        assert_eq!(
+            maxar_grid_cell(&tileset.root),
+            Some(CellID::from_token("34694"))
+        );
+        assert_eq!(tileset.root.geometric_error, 1024.0);
+        // Relative to the package root, where Porter serves this tileset
+        assert_eq!(
+            tileset.root.children[0].content.as_ref().unwrap().uri,
+            "1/8/212/204.json"
+        );
+        // The package's tileset properties are kept
+        assert!(tileset.root_property.other.contains_key("metadata"));
+        assert_eq!(tileset.geometric_error, 131072.0);
+    }
+
+    #[tokio::test]
+    async fn packages_rooted_at_their_cell_or_without_cells_are_served_as_they_are() {
+        // Like a terrain package: the root is the package cell's tile
+        let (dir, uri) = package(
+            "package-root-cell",
+            &[(
+                "tileset.json",
+                json!({
+                    "asset": { "version": "1.1" }, "geometricError": 131072.0,
+                    "root": {
+                        "boundingVolume": region(), "geometricError": 1024.0,
+                        "content": { "uri": "1/7/106/102.glb" },
+                        "extensions": grid(7, 106, 102),
+                        "children": [{
+                            "boundingVolume": region(), "geometricError": 512.0,
+                            "content": { "uri": "1/8/212/204.json" },
+                            "extensions": grid(8, 212, 204)
+                        }]
+                    }
+                }),
+            )],
+        );
+        let tileset = package_tileset(&uri).await;
+        std::fs::remove_dir_all(&dir).unwrap();
+        let tileset = tileset.unwrap();
+        assert_eq!(tileset.root.content.unwrap().uri, "1/7/106/102.glb");
+        assert_eq!(
+            tileset.root.children[0].content.as_ref().unwrap().uri,
+            "1/8/212/204.json"
+        );
+
+        // No cells: the package's own root
+        let (dir, uri) = package(
+            "package-no-cells",
+            &[(
+                "tileset.json",
+                json!({
+                    "asset": { "version": "1.1" }, "geometricError": 500.0,
+                    "root": {
+                        "boundingVolume": region(), "geometricError": 250.0,
+                        "content": { "uri": "model.glb" }
+                    }
+                }),
+            )],
+        );
+        let tileset = package_tileset(&uri).await;
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(tileset.unwrap().root.content.unwrap().uri, "model.glb");
+    }
+
+    #[tokio::test]
+    async fn missing_packages_are_not_found() {
+        let error = package_tileset("file:///nowhere/product_package_34694/tileset.json")
+            .await
+            .unwrap_err();
+        let error = error.downcast_ref::<resource_io::Error>().unwrap();
+        assert_eq!(read_error_status(error), axum::http::StatusCode::NOT_FOUND);
+    }
 }

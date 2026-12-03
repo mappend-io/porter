@@ -15,6 +15,10 @@ use std::collections::BTreeMap;
 pub const MIN_ELEV: f64 = -9000.0;
 pub const MAX_ELEV: f64 = 9000.0;
 
+/// Part of every layer hash: bump it when the tiles Porter builds change, so
+/// clients don't mix tiles cached from older versions with new ones
+const TILES_VERSION: u32 = 1;
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LayerDefinition {
@@ -78,6 +82,94 @@ impl LayerDefinition {
         Some(self.resolve_content_uri_template(&token))
     }
 
+    /// The package's tileset for a package token from a request: `None` unless
+    /// the token names a cell at the package level, so a request can't put
+    /// anything else in the source URI
+    pub fn package_tileset_uri(&self, token: &str) -> Option<String> {
+        let cell = s2::cellid::CellID::from_token(token);
+        let is_package = cell.is_valid()
+            && cell.level() as i32 == self.source_s2_content_package_level
+            && cell.to_token() == token;
+        if !is_package {
+            return None;
+        }
+        let mut uri = self.resolve_content_uri_template(token);
+        if uri.ends_with(".3tz") {
+            uri.push_str("/tileset.json");
+        }
+        Some(uri)
+    }
+
+    /// Whether tiles at and below the package level are the package's own,
+    /// served as they are, rather than built by Porter. Content transforms
+    /// build their own tiles from the source content.
+    pub fn serves_package_tiles(&self) -> bool {
+        self.content_transforms.is_empty()
+    }
+
+    /// The deepest level in the tree Porter builds: the package level, whose
+    /// tiles are the packages', for layers that serve package tiles, else the
+    /// content max level
+    fn deepest_tree_level(&self) -> i32 {
+        if self.serves_package_tiles() {
+            self.source_s2_content_package_level
+        } else {
+            self.source_s2_content_max_level
+        }
+    }
+
+    /// Whether Porter builds the tile JSON for a cell at `level`: above the
+    /// package level for layers that serve package tiles, else down to the
+    /// content level, or a content transform's `tileLevel` below it
+    pub fn builds_tile(&self, level: i32) -> bool {
+        if self.serves_package_tiles() {
+            return level < self.source_s2_content_package_level;
+        }
+        let tile_level = self
+            .inline_owt_referenced_models()
+            .and_then(|options| options.tile_level)
+            .unwrap_or(self.source_s2_content_max_level);
+        level <= self.source_s2_content_max_level.max(tile_level)
+    }
+
+    /// The tile JSON for `cell`, from `up`, the way back to the layer's
+    /// `{id}/{hash}/` directory: one Porter builds, or the package's own at the
+    /// package level
+    fn tile_uri(&self, cell: s2::cellid::CellID, up: &str) -> String {
+        if !self.builds_tile(cell.level() as i32) {
+            return format!("{up}c/{}/tileset.json", cell.to_token());
+        }
+        let (face, level, col, row) = face_level_col_row_from_cell_id(cell);
+        format!("{up}t/{face}/{level}/{col}/{row}.json")
+    }
+
+    /// The package archives a viewer will soon read under this cell's tile:
+    /// those of its children when they are package tiles, or of its own
+    /// package when it's a tile Porter builds between the package and content
+    /// levels
+    pub fn packages_to_prefetch(&self, face: u8, level: i32, col: i32, row: i32) -> Vec<String> {
+        let package_level = self.source_s2_content_package_level;
+        if self.serves_package_tiles() {
+            if level + 1 != package_level {
+                return vec![];
+            }
+            let coverage = self.coverage_cell_union();
+            return cell_id_from_face_level_col_row(face, level, col, row)
+                .children()
+                .iter()
+                .filter(|child| coverage.intersects_cellid(child))
+                .map(|child| self.resolve_content_uri_template(&child.to_token()))
+                .collect();
+        }
+        if level < self.source_s2_content_min_level {
+            return self
+                .content_package_uri(face, level, col, row)
+                .into_iter()
+                .collect();
+        }
+        vec![]
+    }
+
     pub fn hash(&self) -> String {
         // TODO: This is fragile if metadata fields are populated using any hashmap values.
         // Revisit this: canonicalize it somehow before hashing.
@@ -88,7 +180,10 @@ impl LayerDefinition {
             ..self.clone()
         };
         let json = serde_json::to_vec(&tiles_only).expect("Serialization for hash failed");
-        blake3::hash(&json).to_hex()[..16].to_string()
+        let mut hasher = blake3::Hasher::new();
+        hasher.update(&TILES_VERSION.to_le_bytes());
+        hasher.update(&json);
+        hasher.finalize().to_hex()[..16].to_string()
     }
 
     /// Hash for a class raster's tile URLs: changes with its source or colors
@@ -161,7 +256,7 @@ impl LayerDefinition {
                 geometric_error: self.geometric_error_for_level(0) * 64.0,
                 children: vec![],
                 content: Some(tiles3d::Content {
-                    uri: format!("t/{}/{}/{}/{}.json", face, 0, 0, 0),
+                    uri: self.tile_uri(s2::cellid::CellID::from_face(face as u64), ""),
                     bounding_volume: None,
                     root_property: RootProperty::default(),
                 }),
@@ -219,15 +314,14 @@ impl LayerDefinition {
             });
         }
 
-        if level < self.source_s2_content_max_level {
+        if level < self.deepest_tree_level() {
             for child_id in cell_id.children() {
                 // Skip it if there's no content coverage
                 if !content_union.intersects_cellid(&child_id) {
                     continue;
                 }
                 let child_token = child_id.to_token();
-                let (_, child_level, child_col, child_row) =
-                    face_level_col_row_from_cell_id(child_id);
+                let child_level = child_id.level() as i32;
                 let child = tiles3d::Tile {
                     bounding_volume: s2_rect_to_region(
                         &s2_token_to_s2_rect(&child_token),
@@ -237,7 +331,7 @@ impl LayerDefinition {
                     children: vec![],
                     content: Some(Content {
                         bounding_volume: None,
-                        uri: format!("../../{child_level}/{child_col}/{child_row}.json"),
+                        uri: self.tile_uri(child_id, "../../../../"),
                         root_property: RootProperty::default(),
                     }),
                     geometric_error: self.geometric_error_for_level(child_level),
@@ -592,5 +686,114 @@ mod tests {
             .class_rasters
             .insert("lulc/x".to_string(), raster("#00ff00"));
         assert!(layer.validate().is_err());
+    }
+
+    fn tree_layer(transforms: serde_json::Value) -> LayerDefinition {
+        let mut layer: LayerDefinition = serde_json::from_value(serde_json::json!({
+            "sourceUriContentTemplate": "s3://bucket/product_package_{CONTENT_ROOT_TOKEN}/vectors.3tz",
+            "sourceS2ContentPackageLevel": 7,
+            "sourceS2ContentMinLevel": 12,
+            "sourceS2ContentMaxLevel": 12,
+            "sourceS2ContentExtension": "geojson",
+            "sourceS2ContentCoverageTokens": ["3"],
+            "rootGeometricError": 4096,
+            "tilesetRootProperty": {},
+            "tilesetExtensionsUsed": [],
+            "tilesetExtensionsRequired": [],
+            "version": 0,
+            "assetId": 1,
+            "contentTransforms": transforms,
+        }))
+        .unwrap();
+        layer.id = "layer".to_string();
+        layer
+    }
+
+    fn child_uris(tileset: &tiles3d::Tileset) -> Vec<String> {
+        tileset
+            .root
+            .children
+            .iter()
+            .map(|child| child.content.as_ref().unwrap().uri.clone())
+            .collect()
+    }
+
+    #[test]
+    fn package_tiles_are_linked_from_the_level_above() {
+        let layer = tree_layer(serde_json::json!([]));
+        assert!(layer.serves_package_tiles());
+        assert!(layer.builds_tile(6));
+        assert!(!layer.builds_tile(7));
+
+        // L6 1/53/51 holds package 34694 (1/7/106/102) and its siblings
+        let l6 = layer.synthesize_tileset(1, 6, 53, 51);
+        assert_eq!(
+            child_uris(&l6),
+            [
+                "../../../../c/34684/tileset.json",
+                "../../../../c/3468c/tileset.json",
+                "../../../../c/34694/tileset.json",
+                "../../../../c/3469c/tileset.json",
+            ]
+        );
+        assert!(l6.root.content.is_none());
+
+        let l5 = layer.synthesize_tileset(1, 5, 26, 25);
+        assert!(child_uris(&l5).contains(&"../../../../t/1/6/53/51.json".to_string()));
+        assert_eq!(child_uris(&layer.synthesize_s2_root())[0], "t/1/0/0/0.json");
+    }
+
+    #[test]
+    fn transformed_layers_build_tiles_to_the_content_level() {
+        let layer = tree_layer(serde_json::json!(["inline_owt_referenced_models"]));
+        assert!(!layer.serves_package_tiles());
+        assert!(layer.builds_tile(12));
+        assert!(!layer.builds_tile(13));
+
+        let l6 = layer.synthesize_tileset(1, 6, 53, 51);
+        assert!(child_uris(&l6).contains(&"../../../../t/1/7/106/102.json".to_string()));
+        let l11 = layer.synthesize_tileset(1, 11, 1696, 1632);
+        assert!(child_uris(&l11).contains(&"../../../../t/1/12/3392/3264.json".to_string()));
+        assert!(
+            layer
+                .synthesize_tileset(1, 12, 3392, 3264)
+                .root
+                .children
+                .is_empty()
+        );
+
+        // A transform's tileLevel builds tiles below the content level
+        let sub_tiled = tree_layer(serde_json::json!([
+            { "name": "inline_owt_referenced_models", "tileLevel": 14 }
+        ]));
+        assert!(sub_tiled.builds_tile(14));
+        assert!(!sub_tiled.builds_tile(15));
+    }
+
+    #[test]
+    fn package_tokens_must_name_a_package_cell() {
+        let layer = tree_layer(serde_json::json!([]));
+        assert_eq!(
+            layer.package_tileset_uri("34694").as_deref(),
+            Some("s3://bucket/product_package_34694/vectors.3tz/tileset.json")
+        );
+        // A parent, a child, not canonical, not a token
+        for token in ["3469", "346944", "34694000", "34694/../x", "x", ""] {
+            assert_eq!(layer.package_tileset_uri(token), None, "{token}");
+        }
+    }
+
+    #[test]
+    fn package_prefetches_follow_the_tree() {
+        let layer = tree_layer(serde_json::json!([]));
+        assert_eq!(layer.packages_to_prefetch(1, 6, 53, 51).len(), 4);
+        assert!(layer.packages_to_prefetch(1, 5, 26, 25).is_empty());
+
+        let transformed = tree_layer(serde_json::json!(["inline_owt_referenced_models"]));
+        assert_eq!(
+            transformed.packages_to_prefetch(1, 8, 212, 204),
+            ["s3://bucket/product_package_34694/vectors.3tz"]
+        );
+        assert!(transformed.packages_to_prefetch(1, 6, 53, 51).is_empty());
     }
 }

@@ -15,7 +15,9 @@ locate source content. To accomplish this, several key elements are necessary:
   uniform S2 level
 - `sourceS2ContentMinLevel`: The lowest level of complete content in source data
 - `sourceS2ContentMaxLevel`: The highest level of complete content in source
-  data
+  data. Layers whose tiles are their packages' own (see [Tiles](#tiles)) take
+  their tiles' levels from the packages: these two only set where the base
+  globe stops backfilling and which level the OGC API Features endpoint reads.
 - `sourceS2ContentExtension`: Either `glb` or `geojson`
 - `sourceS2ContentCoverageTokens`: An array of S2 tokens describing the area
   covered by source data. This *could* be each populated S2 L7, but it is better
@@ -24,7 +26,9 @@ locate source content. To accomplish this, several key elements are necessary:
 - `baseGlobeTerrainUri`: Optional, only use for terrain layers. This provides
   backfill for lower S2 levels for navigation.
 - `rootGeometricError`: Porter does not touch source data until a viewer requests
-  it. This hint helps populate the virtual tileset ancestors above the content.
+  it. This hint helps populate the virtual tileset ancestors above the content:
+  the geometric error at level `n` is `rootGeometricError / 2^n`. Below the
+  package level, the packages' own geometric errors apply.
 - `tilesetExtensionsRequired`: Set to `["MAXAR_content_geojson"]` if exposing a
   vector dataset, otherwise leave it as an empty array
 - `description`: An optional string to include in the layer list.
@@ -144,6 +148,24 @@ $ ls /layers
 my-layer.json
 my-other-layer.json
 ```
+
+## Tiles
+
+Above `sourceS2ContentPackageLevel`, Porter builds a layer's tiles itself,
+one per S2 cell that the coverage tokens touch. From the package level down,
+a layer's tiles are its packages' own: Porter serves each package's tile for
+its cell at `c/{token}/tileset.json`, and everything under it as stored. Bounding
+volumes, geometric errors and how deep the tiles go all come from the package,
+so packages can stop at different levels (L10 in one, L15 in another), and a
+package that isn't there is a 404.
+
+Porter finds a package's tile for its cell by the `MAXAR_grid` extension on its
+tiles, reading only the external tilesets on the way to it. A package whose
+tiles don't name their cells is served with its own root tile.
+
+Layers with `contentTransforms` build their content from the source, so Porter
+builds their tiles down to `sourceS2ContentMaxLevel`, or a transform's
+`tileLevel`.
 
 ## Changing layer definitions
 

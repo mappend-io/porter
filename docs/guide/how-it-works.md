@@ -16,9 +16,11 @@ Most use QuickCache, which evicts with a CLOCK-PRO-style policy.
   entry of each 3TZ archive the first time it is opened, and used to look up
   files inside the archive by path hash. The index is fetched in one request
   and cached separately from blocks, so block churn doesn't evict it. When a
-  viewer requests a generated tileset above a layer's content levels, Porter
-  opens that cell's package archive in the background, so the index is usually
-  loaded before the first content request arrives.
+  viewer requests the tile above a layer's packages, Porter opens the archives
+  of the packages under it in the background (or, for layers with content
+  transforms, a tile between the package and content levels opens its own
+  package), so the index is usually loaded before the package's first request
+  arrives.
 - **Block cache** (QuickCache, `BLOCK_CACHE_SIZE`, default `2GiB`). S3 objects
   are read in 1MiB blocks, which are cached and shared across all readers. This
   is where most memory goes; make it as large as your hardware allows. The

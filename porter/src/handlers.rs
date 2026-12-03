@@ -3,7 +3,7 @@ use crate::config::Config;
 use crate::content_encoding::entry_response;
 use crate::inline_owt_referenced_models;
 use crate::tiles3d;
-use crate::utils::{get_content_root_tileset, read_error_status, sniff_content_type};
+use crate::utils::{get_package_tileset, read_error_status, sniff_content_type};
 use anyhow::Result;
 use axum::http::{HeaderMap, HeaderValue, header};
 use axum::response::{IntoResponse, Response};
@@ -149,17 +149,6 @@ pub async fn get_child_tileset(
     State(app_state): State<AppState>,
     Path(paths): Path<GetChildTilesetPaths>,
 ) -> Result<Json<tiles3d::Tileset>, StatusCode> {
-    // TODO: If level is >= content level, reach into the tileset and get the tileset, walk it and find the
-    // child for face/level/col/row
-    // TODO: Use face/level/col/row to figure out which content to reach into
-
-    // When we repack tileset json from within a 3tz, we can strip out the tileset metadata
-    // and replace it so we have consistent.
-
-    // TODO: If the level is less than the content level, we synthesize a tile.
-    // If it's >=, we want to get the tile from the appropriate tileset.
-    // For now, we synthesize all tilesets
-
     let row: i32 = paths
         .row
         .strip_suffix(".json")
@@ -174,13 +163,15 @@ pub async fn get_child_tileset(
         .get_layer_definition(&paths.id)
         .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
-    // Above the content levels, the client will soon ask for content from this
-    // cell's package. Open its archive now, so that request doesn't wait for
-    // the archive index.
-    if paths.level < layer_def.source_s2_content_min_level
-        && let Some(archive_uri) =
-            layer_def.content_package_uri(paths.face, paths.level, paths.col, row)
-    {
+    // From the package level down, tiles are the packages' own, at c/{token}/
+    if !layer_def.builds_tile(paths.level) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    // The client will soon ask for content from the packages under this tile.
+    // Open their archives now, so those requests don't wait for the archive
+    // index.
+    for archive_uri in layer_def.packages_to_prefetch(paths.face, paths.level, paths.col, row) {
         let resource_loader = app_state.resource_loader.clone();
         counter!("porter_archive_prefetches_total").increment(1);
         tokio::spawn(async move {
@@ -218,6 +209,8 @@ pub struct GetContentToplevelPaths {
     pub token: String,
 }
 
+/// A package's own tile for its cell, from which the package's tiles are
+/// served as they are
 pub async fn get_content_toplevel(
     State(app_state): State<AppState>,
     Path(paths): Path<GetContentToplevelPaths>,
@@ -226,21 +219,26 @@ pub async fn get_content_toplevel(
         .get_layer_definition(&paths.id)
         .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
-    let mut content_root = layer_def.resolve_content_uri_template(&paths.token);
-    if content_root.ends_with(".3tz") {
-        content_root.push_str("/tileset.json");
-    }
+    let content_root = layer_def
+        .package_tileset_uri(&paths.token)
+        .ok_or(StatusCode::NOT_FOUND)?;
     let uri = UriAbsoluteStr::new(&content_root).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    // TODO: We should probably cache this
-
-    let tileset = get_content_root_tileset(
+    let tileset = get_package_tileset(
         app_state.resource_loader.clone(),
         uri,
-        layer_def.source_s2_content_min_level,
+        s2::cellid::CellID::from_token(&paths.token),
     )
     .await
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    .map_err(|e| match e.downcast_ref::<resource_io::Error>() {
+        Some(e) => read_error_status(e),
+        // The package's tileset JSON isn't a tileset
+        None => {
+            tracing::warn!("Package tileset {content_root} failed: {e:#}");
+            StatusCode::BAD_GATEWAY
+        }
+    })?;
+    counter!("porter_package_tilesets_total").increment(1);
 
     Ok(Json(tileset))
 }
@@ -266,10 +264,9 @@ pub async fn get_content_payload(
         .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
 
-    let mut content_root = layer_def.resolve_content_uri_template(&paths.token);
-    if content_root.ends_with(".3tz") {
-        content_root.push_str("/tileset.json");
-    }
+    let content_root = layer_def
+        .package_tileset_uri(&paths.token)
+        .ok_or(StatusCode::NOT_FOUND)?;
     let root = UriAbsoluteStr::new(&content_root).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let resolved = resolve_content_uri(root, &paths.rest).ok_or(StatusCode::NOT_FOUND)?;
 
