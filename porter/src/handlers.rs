@@ -114,7 +114,10 @@ pub async fn get_root_tileset(
         .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
 
-    let tileset = layer_def.root_tileset();
+    let heights = app_state
+        .cell_heights(&layer_def, layer_def.face_cells())
+        .await?;
+    let tileset = layer_def.root_tileset(&heights);
     Ok(Json(tileset))
 }
 
@@ -132,7 +135,10 @@ pub async fn get_root_tileset_top_node(
         .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
 
-    let tileset = layer_def.synthesize_s2_root();
+    let heights = app_state
+        .cell_heights(&layer_def, layer_def.face_cells())
+        .await?;
+    let tileset = layer_def.synthesize_s2_root(&heights);
     Ok(Json(tileset))
 }
 
@@ -199,7 +205,9 @@ pub async fn get_child_tileset(
         return Ok(Json(tileset));
     }
 
-    let tileset = layer_def.synthesize_tileset(paths.face, paths.level, paths.col, row);
+    let cells = layer_def.cells_for_heights(paths.face, paths.level, paths.col, row);
+    let heights = app_state.cell_heights(&layer_def, cells).await?;
+    let tileset = layer_def.synthesize_tileset(paths.face, paths.level, paths.col, row, &heights);
     Ok(Json(tileset))
 }
 

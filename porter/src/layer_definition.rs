@@ -1,3 +1,4 @@
+use crate::heights::CellHeights;
 use crate::inline_owt_referenced_models;
 use crate::s2_utils::{
     cell_id_from_face_level_col_row, face_level_col_row_from_cell_id, s2_rect_to_region,
@@ -17,7 +18,7 @@ pub const MAX_ELEV: f64 = 9000.0;
 
 /// Part of every layer hash: bump it when the tiles Porter builds change, so
 /// clients don't mix tiles cached from older versions with new ones
-const TILES_VERSION: u32 = 1;
+const TILES_VERSION: u32 = 2;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,6 +59,22 @@ pub struct LayerDefinition {
     // Not part of the 3D Tiles hash.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub class_rasters: BTreeMap<String, ClassRaster>,
+
+    /// The layer whose base globe gives heights to the tiles Porter builds,
+    /// like a terrain layer for a vector layer. Without it, a layer's own base
+    /// globe gives them, if it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heights_layer: Option<String>,
+    /// Meters below the base globe's heights
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heights_below: Option<f64>,
+    /// Meters above the base globe's heights
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heights_above: Option<f64>,
+    /// The base globe giving heights, resolved from `heightsLayer` when the
+    /// layer is loaded. Part of the hash, so a new one rebuilds the tiles.
+    #[serde(skip)]
+    pub heights_base_globe_uri: Option<String>,
 }
 
 impl LayerDefinition {
@@ -183,6 +200,10 @@ impl LayerDefinition {
         let mut hasher = blake3::Hasher::new();
         hasher.update(&TILES_VERSION.to_le_bytes());
         hasher.update(&json);
+        // Where heights come from, which heightsLayer only names
+        if let Some(uri) = &self.heights_base_globe_uri {
+            hasher.update(uri.as_bytes());
+        }
         hasher.finalize().to_hex()[..16].to_string()
     }
 
@@ -204,11 +225,42 @@ impl LayerDefinition {
         union
     }
 
-    pub fn root_tileset(&self) -> tiles3d::Tileset {
+    /// The faces the coverage tokens touch, the cells of the layer's top tiles
+    pub fn face_cells(&self) -> Vec<s2::cellid::CellID> {
+        self.content_coverage_tokens_by_s2_face()
+            .into_keys()
+            .map(|face| s2::cellid::CellID::from_face(face as u64))
+            .collect()
+    }
+
+    /// The cells whose heights a tile Porter builds needs: its own, and its
+    /// children's
+    pub fn cells_for_heights(
+        &self,
+        face: u8,
+        level: i32,
+        col: i32,
+        row: i32,
+    ) -> Vec<s2::cellid::CellID> {
+        let cell = cell_id_from_face_level_col_row(face, level, col, row);
+        let mut cells = vec![cell];
+        if level < self.deepest_tree_level() {
+            let coverage = self.coverage_cell_union();
+            cells.extend(
+                cell.children()
+                    .into_iter()
+                    .filter(|child| coverage.intersects_cellid(child)),
+            );
+        }
+        cells
+    }
+
+    pub fn root_tileset(&self, heights: &CellHeights) -> tiles3d::Tileset {
+        let (min, max) = heights.union(self.face_cells());
         let bounding_volume = s2_rect_to_region(
             &s2_tokens_to_s2_rect(&self.source_s2_content_coverage_tokens),
-            MIN_ELEV,
-            MAX_ELEV,
+            min,
+            max,
         );
 
         tiles3d::Tileset {
@@ -244,19 +296,20 @@ impl LayerDefinition {
         tokens
     }
 
-    pub fn synthesize_s2_root(&self) -> tiles3d::Tileset {
+    pub fn synthesize_s2_root(&self, heights: &CellHeights) -> tiles3d::Tileset {
         let populated_faces = self.content_coverage_tokens_by_s2_face();
         let mut children = vec![];
         for (face, tokens) in populated_faces {
-            let bounding_volume =
-                s2_rect_to_region(&s2_tokens_to_s2_rect(&tokens), MIN_ELEV, MAX_ELEV);
+            let face_cell = s2::cellid::CellID::from_face(face as u64);
+            let (min, max) = heights.get(face_cell);
+            let bounding_volume = s2_rect_to_region(&s2_tokens_to_s2_rect(&tokens), min, max);
 
             let child = tiles3d::Tile {
                 bounding_volume: bounding_volume.clone(),
                 geometric_error: self.geometric_error_for_level(0) * 64.0,
                 children: vec![],
                 content: Some(tiles3d::Content {
-                    uri: self.tile_uri(s2::cellid::CellID::from_face(face as u64), ""),
+                    uri: self.tile_uri(face_cell, ""),
                     bounding_volume: None,
                     root_property: RootProperty::default(),
                 }),
@@ -273,7 +326,7 @@ impl LayerDefinition {
             root_property: RootProperty::default(),
             geometric_error: self.geometric_error_for_level(0) * 128.0,
             root: Tile {
-                bounding_volume: self.root_tileset().root.bounding_volume,
+                bounding_volume: self.root_tileset(heights).root.bounding_volume,
                 geometric_error: self.geometric_error_for_level(0) * 128.0,
                 children,
                 content: None,
@@ -283,10 +336,18 @@ impl LayerDefinition {
         }
     }
 
-    pub fn synthesize_tileset(&self, face: u8, level: i32, col: i32, row: i32) -> tiles3d::Tileset {
+    pub fn synthesize_tileset(
+        &self,
+        face: u8,
+        level: i32,
+        col: i32,
+        row: i32,
+        heights: &CellHeights,
+    ) -> tiles3d::Tileset {
         let cell_id = cell_id_from_face_level_col_row(face, level, col, row);
         let token = cell_id.to_token();
-        let bounding_volume = s2_rect_to_region(&s2_token_to_s2_rect(&token), MIN_ELEV, MAX_ELEV);
+        let (min, max) = heights.get(cell_id);
+        let bounding_volume = s2_rect_to_region(&s2_token_to_s2_rect(&token), min, max);
         let content_token = cell_id
             .parent(self.source_s2_content_package_level as u64)
             .to_token();
@@ -322,11 +383,12 @@ impl LayerDefinition {
                 }
                 let child_token = child_id.to_token();
                 let child_level = child_id.level() as i32;
+                let (min, max) = heights.get(child_id);
                 let child = tiles3d::Tile {
                     bounding_volume: s2_rect_to_region(
                         &s2_token_to_s2_rect(&child_token),
-                        MIN_ELEV,
-                        MAX_ELEV,
+                        min,
+                        max,
                     ),
                     children: vec![],
                     content: Some(Content {
@@ -517,6 +579,16 @@ impl LayerDefinition {
         if let Some(options) = self.inline_owt_referenced_models() {
             options.validate(self.source_s2_content_max_level)?;
         }
+        for (field, margin) in [
+            ("heightsBelow", self.heights_below),
+            ("heightsAbove", self.heights_above),
+        ] {
+            if let Some(margin) = margin
+                && !(margin.is_finite() && margin >= 0.0)
+            {
+                return Err(format!("{field} {margin} must be 0 or more meters"));
+            }
+        }
         for name in self.class_rasters.keys() {
             let url_safe = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
             if name.is_empty() || !name.chars().all(url_safe) {
@@ -640,6 +712,10 @@ mod tests {
         );
         assert!(layer(&set("sourceUriContentTemplate", "/data/x.3tz".into())).is_err());
         assert!(layer(&set("baseGlobeTerrainUri", "http://host/globe.3tz".into())).is_err());
+        assert!(layer(&set("heightsAbove", 50.5.into())).is_ok());
+        assert!(layer(&set("heightsBelow", 0.into())).is_ok());
+        assert!(layer(&set("heightsBelow", (-1).into())).is_err());
+        assert!(layer(&set("heightsAbove", (-0.5).into())).is_err());
     }
 
     #[test]
@@ -726,7 +802,7 @@ mod tests {
         assert!(!layer.builds_tile(7));
 
         // L6 1/53/51 holds package 34694 (1/7/106/102) and its siblings
-        let l6 = layer.synthesize_tileset(1, 6, 53, 51);
+        let l6 = layer.synthesize_tileset(1, 6, 53, 51, &CellHeights::default());
         assert_eq!(
             child_uris(&l6),
             [
@@ -738,9 +814,12 @@ mod tests {
         );
         assert!(l6.root.content.is_none());
 
-        let l5 = layer.synthesize_tileset(1, 5, 26, 25);
+        let l5 = layer.synthesize_tileset(1, 5, 26, 25, &CellHeights::default());
         assert!(child_uris(&l5).contains(&"../../../../t/1/6/53/51.json".to_string()));
-        assert_eq!(child_uris(&layer.synthesize_s2_root())[0], "t/1/0/0/0.json");
+        assert_eq!(
+            child_uris(&layer.synthesize_s2_root(&CellHeights::default()))[0],
+            "t/1/0/0/0.json"
+        );
     }
 
     #[test]
@@ -750,13 +829,13 @@ mod tests {
         assert!(layer.builds_tile(12));
         assert!(!layer.builds_tile(13));
 
-        let l6 = layer.synthesize_tileset(1, 6, 53, 51);
+        let l6 = layer.synthesize_tileset(1, 6, 53, 51, &CellHeights::default());
         assert!(child_uris(&l6).contains(&"../../../../t/1/7/106/102.json".to_string()));
-        let l11 = layer.synthesize_tileset(1, 11, 1696, 1632);
+        let l11 = layer.synthesize_tileset(1, 11, 1696, 1632, &CellHeights::default());
         assert!(child_uris(&l11).contains(&"../../../../t/1/12/3392/3264.json".to_string()));
         assert!(
             layer
-                .synthesize_tileset(1, 12, 3392, 3264)
+                .synthesize_tileset(1, 12, 3392, 3264, &CellHeights::default())
                 .root
                 .children
                 .is_empty()
@@ -795,5 +874,50 @@ mod tests {
             ["s3://bucket/product_package_34694/vectors.3tz"]
         );
         assert!(transformed.packages_to_prefetch(1, 6, 53, 51).is_empty());
+    }
+
+    #[test]
+    fn built_tiles_take_their_cells_heights() {
+        use s2::cellid::CellID;
+        let layer = tree_layer(serde_json::json!([]));
+        let l6 = CellID::from_token("3469");
+        let package = CellID::from_token("34694");
+        assert_eq!(layer.cells_for_heights(1, 6, 53, 51).len(), 5);
+        assert_eq!(layer.cells_for_heights(1, 6, 53, 51)[0], l6);
+
+        let heights = CellHeights::new(std::collections::HashMap::from([
+            (l6, (-1184.0, 4886.0)),
+            (package, (-158.0, 2392.0)),
+        ]));
+        let tileset = layer.synthesize_tileset(1, 6, 53, 51, &heights);
+        let heights_of = |tile: &tiles3d::Tile| match tile.bounding_volume.shape {
+            tiles3d::BoundingVolumeShape::Region(r) => (r[4], r[5]),
+            _ => panic!("not a region"),
+        };
+        assert_eq!(heights_of(&tileset.root), (-1184.0, 4886.0));
+        let package_tile = tileset
+            .root
+            .children
+            .iter()
+            .find(|c| c.content.as_ref().unwrap().uri.contains("/c/34694/"))
+            .unwrap();
+        assert_eq!(heights_of(package_tile), (-158.0, 2392.0));
+        // Cells without heights get the full range
+        let sibling = tileset
+            .root
+            .children
+            .iter()
+            .find(|c| c.content.as_ref().unwrap().uri.contains("/c/3469c/"))
+            .unwrap();
+        assert_eq!(heights_of(sibling), (MIN_ELEV, MAX_ELEV));
+
+        // The top tiles take their faces' heights
+        let face = CellID::from_face(1);
+        let heights =
+            CellHeights::new(std::collections::HashMap::from([(face, (-7751.0, 5863.0))]));
+        assert_eq!(layer.face_cells(), [face]);
+        let top = layer.synthesize_s2_root(&heights);
+        assert_eq!(heights_of(&top.root), (-7751.0, 5863.0));
+        assert_eq!(heights_of(&top.root.children[0]), (-7751.0, 5863.0));
     }
 }

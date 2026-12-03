@@ -24,7 +24,13 @@ locate source content. To accomplish this, several key elements are necessary:
   to provide a normalized cell union to roll up larger areas with fewer tokens.
   Use `["1", "3", "5", "7", "9", "b"]` to represent the entire globe.
 - `baseGlobeTerrainUri`: Optional, only use for terrain layers. This provides
-  backfill for lower S2 levels for navigation.
+  backfill for lower S2 levels for navigation, and heights for the tiles Porter
+  builds (see [Heights](#heights)).
+- `heightsLayer`: Optional. A layer whose base globe gives heights to the tiles
+  Porter builds for this one, like a terrain layer for a vector layer, e.g.
+  `"heightsLayer": "my-terrain"`.
+- `heightsBelow`, `heightsAbove`: Optional margins in meters around those
+  heights, `500` and `1000` by default. Set them lower to tighten the tiles.
 - `rootGeometricError`: Porter does not touch source data until a viewer requests
   it. This hint helps populate the virtual tileset ancestors above the content:
   the geometric error at level `n` is `rootGeometricError / 2^n`. Below the
@@ -166,6 +172,30 @@ tiles don't name their cells is served with its own root tile.
 Layers with `contentTransforms` build their content from the source, so Porter
 builds their tiles down to `sourceS2ContentMaxLevel`, or a transform's
 `tileLevel`.
+
+### Heights
+
+The tiles Porter builds take their heights from a base globe: the layer's
+`heightsLayer`'s `baseGlobeTerrainUri`, or the layer's own. Each cell gets the
+heights of the base globe's tile for it, or of its deepest ancestor there, then:
+
+- up to at least 100m, the most the sea surface gets above the ellipsoid. In the
+  ocean, a base globe gives the sea floor, but packages hold the surface too.
+- `heightsBelow` lower (500m by default), plus a tenth of the depth below sea
+  level, since a base globe's sea floor is smoother than the packages'.
+- `heightsAbove` higher (1000m by default), for buildings and for peaks the base
+  globe smooths.
+
+Tiles are seen from above, so the margin below costs little. The margin above
+decides how near a tile seems: lower it to tighten the tiles of a layer whose
+data stays near the ground. Measured against OWT terrain packages, the base
+globe's heights were up to 25m short on land, 250m short in alpine valleys and
+lakes, and 400m short on the deep sea floor, so tight margins can leave some
+data outside its tile.
+
+A layer without a base globe, or whose `heightsLayer` can't be loaded (Porter
+logs it at `warn`), has tiles from -9000m to 9000m. Changing where heights come
+from changes the layer's hash, so clients fetch the new tiles.
 
 ## Changing layer definitions
 

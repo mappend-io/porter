@@ -29,6 +29,7 @@ pub mod config;
 pub mod content_encoding;
 pub mod emulation;
 pub mod handlers;
+pub mod heights;
 pub mod inline_owt_referenced_models;
 pub mod layer_definition;
 pub mod logging;
@@ -96,9 +97,11 @@ async fn main() -> Result<()> {
         ..Default::default()
     };
 
+    let resource_loader = ResourceLoader::new(resource_loader_config).await;
     let app_state = AppState {
         config: config.clone(),
-        resource_loader: ResourceLoader::new(resource_loader_config).await,
+        base_globe_heights: heights::BaseGlobeHeights::new(resource_loader.clone()),
+        resource_loader,
         layer_definition_cache: Arc::new(layer_definition_cache),
         inline_owt_referenced_models_sources: Default::default(),
         raster_source_cache: terrarium::RasterSourceCache::new(
