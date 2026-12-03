@@ -79,3 +79,5 @@ fail rather than being served with the sources that couldn't be read.
 On S3, a missing object is only distinguishable from a failure if Porter has
 `s3:ListBucket` on the bucket: without it, S3 answers 403 for missing objects,
 which Porter treats as a failure, so areas outside a layer's data would be 502s.
+See [Deploying with S3](/guide/usage#deploying-with-s3) for the permissions
+Porter needs.

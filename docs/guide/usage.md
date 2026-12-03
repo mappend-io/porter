@@ -78,6 +78,125 @@ Invalid URIs:
 - `/path/to/layers` (technically valid, but won't do what is expected, add
   trailing `/`)
 
+## Deploying with S3
+
+Porter only reads from S3. It never writes, deletes or uploads.
+
+### Credentials
+
+Porter uses the AWS SDK's default credential and region chain: environment
+variables (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, ...),
+shared config and credential files (`AWS_PROFILE`), a web identity token
+(EKS IRSA), the ECS container credentials endpoint, or the EC2 instance
+metadata service. Prefer a role (an instance profile, task role or service
+account role) over static keys.
+
+### Permissions
+
+Porter needs two S3 actions:
+
+- `s3:GetObject` on every object it reads: layer definitions, source content
+  archives, rasters, the base globe, and the models that referenced-model
+  layers point to.
+- `s3:ListBucket` on every bucket it reads from. Porter lists the layer config
+  URI to discover layers. On the content buckets, `s3:ListBucket` is what lets
+  S3 tell Porter that an object doesn't exist.
+
+Grant `s3:ListBucket` on the content buckets, even though Porter never lists
+them. Without it, S3 answers a request for a missing object with
+`403 Access Denied` instead of `404 Not Found`. Porter can't tell that apart
+from a real failure, so every request for an area outside a layer's data
+becomes a 502 instead of a 404 or an empty tile, and raster tiles that cover
+the edge of the data fail entirely. See
+[How it works](/guide/how-it-works#http-caching).
+
+If a bucket uses SSE-KMS encryption, Porter also needs `kms:Decrypt` on its
+key.
+
+A minimal policy, with the layer definitions and content in separate buckets:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": [
+        "arn:aws:s3:::my-config-bucket",
+        "arn:aws:s3:::my-content-bucket"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::my-config-bucket/*",
+        "arn:aws:s3:::my-content-bucket/*"
+      ]
+    }
+  ]
+}
+```
+
+To limit Porter to prefixes, narrow the `s3:GetObject` resources (for example
+`arn:aws:s3:::my-content-bucket/prefix/*`) and add an `s3:prefix` condition to
+`s3:ListBucket`:
+
+```json
+"Condition": { "StringLike": { "s3:prefix": ["prefix/*"] } }
+```
+
+When you narrow access this way, include every location layers point to. A
+layer's `sourceUriContentTemplate` and `baseGlobeTerrainUri` are in its
+definition, but referenced-model layers also read the models named by each
+point's `OWT_MDL`, which can be in another prefix or bucket.
+
+### Custom certificate authorities
+
+Porter verifies S3's TLS certificate against the system's trusted certificate
+authorities, which in the container image are Debian's `ca-certificates`
+bundle at `/etc/ssl/certs/ca-certificates.crt`. It doesn't fall back to any
+certificates of its own. If S3 is reached through a TLS-inspecting proxy, or
+is an S3-compatible store with a private CA, Porter needs to trust that CA.
+
+By default, Porter loads the bundle file and every PEM file in
+`/etc/ssl/certs`. To trust your CA alongside the public ones, mount its PEM
+file into `/etc/ssl/certs`. No environment variable is needed.
+
+To choose the trusted certificate authorities yourself, set either of these:
+
+```bash
+SSL_CERT_FILE=/etc/porter/ca-bundle.pem
+# Or directories of PEM files, separated by `:`
+SSL_CERT_DIR=/etc/porter/certs
+```
+
+Setting either one replaces the default locations rather than adding to them,
+and Porter loads every file in each directory. Pointing `SSL_CERT_DIR` at
+`/etc/ssl/certs` therefore still trusts the public bundle there. Include every
+CA that Porter's S3 and credential endpoints (STS, for example) chain to.
+
+Porter loads the certificates once per process, so restart it after changing
+them.
+
+### Checking access
+
+Before pointing Porter at a bucket, you can check the role's access with the
+AWS CLI:
+
+```bash
+# Listing works: Porter can discover layers
+aws s3 ls s3://my-config-bucket/prefix/layers/
+# A missing key reports 404 (Not Found), not 403 (Forbidden)
+aws s3api head-object --bucket my-content-bucket --key prefix/no-such-key
+```
+
+A layer definition that Porter can't read or parse is left out of `/layers`,
+and Porter logs `Skipping layer <id>: ...` at `warn` with the cause, such as
+an access error or an option this version doesn't support. The layer's own
+endpoints return 404.
+
 ## Configuration
 
 The options named in the usage section above may be specified on the command
