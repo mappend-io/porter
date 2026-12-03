@@ -66,6 +66,12 @@ pub struct LayerDefinition {
     /// The layer whose base globe gives heights to the tiles Porter builds,
     /// like a terrain layer for a vector layer. Without it, a layer's own base
     /// globe gives them, if it has one.
+    /// For a GeoJSON layer whose points place models (`OWT_MDL`): serve, for
+    /// each cell at this level, every model its points place as one bundle,
+    /// `{face}/{level}/{col}/{row}.models` beside the GeoJSON
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_bundle_level: Option<i32>,
+
     /// The properties schema of a GeoJSON layer's features, as packages hold
     /// it (`extensions/MAXAR_content_geojson/properties/…`)
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -689,6 +695,17 @@ impl LayerDefinition {
         if let Some(options) = self.inline_owt_referenced_models() {
             options.validate(self.source_s2_content_max_level)?;
         }
+        if let Some(level) = self.model_bundle_level {
+            if self.source_s2_content_extension != "geojson" {
+                return Err("modelBundleLevel is for GeoJSON layers".to_string());
+            }
+            if !(self.source_s2_content_max_level..=30).contains(&level) {
+                return Err(format!(
+                    "modelBundleLevel {level} must be between the content level {} and 30",
+                    self.source_s2_content_max_level
+                ));
+            }
+        }
         for (field, margin) in [
             ("heightsBelow", self.heights_below),
             ("heightsAbove", self.heights_above),
@@ -826,6 +843,18 @@ mod tests {
         assert!(layer(&set("heightsBelow", 0.into())).is_ok());
         assert!(layer(&set("heightsBelow", (-1).into())).is_err());
         assert!(layer(&set("heightsAbove", (-0.5).into())).is_err());
+        // Model bundles: GeoJSON layers, at or below their content level
+        let bundles = |level: i32, extension: &'static str| {
+            layer(&move |json: &mut serde_json::Value| {
+                json["sourceS2ContentExtension"] = extension.into();
+                json["modelBundleLevel"] = level.into();
+            })
+        };
+        assert!(bundles(14, "geojson").is_ok());
+        assert!(bundles(12, "geojson").is_ok());
+        assert!(bundles(11, "geojson").is_err());
+        assert!(bundles(31, "geojson").is_err());
+        assert!(bundles(14, "glb").is_err());
     }
 
     #[test]

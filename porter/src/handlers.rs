@@ -2,6 +2,7 @@ use crate::app_state::AppState;
 use crate::config::Config;
 use crate::content_encoding::entry_response;
 use crate::inline_owt_referenced_models;
+use crate::model_bundles;
 use crate::tiles3d;
 use crate::utils::{get_package_tileset, read_error_status, sniff_content_type};
 use anyhow::Result;
@@ -21,6 +22,13 @@ pub struct LayerItemEndpoint {
     name: Option<String>,
 }
 
+/// Where a layer's model bundles are: for each cell at `level`,
+/// `{face}/{level}/{col}/{row}.models` beside its GeoJSON content
+#[derive(Serialize)]
+pub struct ModelBundles {
+    level: i32,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LayerItem {
@@ -34,6 +42,9 @@ pub struct LayerItem {
     /// The instance of a template the layer is from, if any
     #[serde(skip_serializing_if = "Option::is_none")]
     instance: Option<String>,
+    /// Bundles of the models its points place, for layers that serve them
+    #[serde(skip_serializing_if = "Option::is_none")]
+    model_bundles: Option<ModelBundles>,
     endpoints: Vec<LayerItemEndpoint>,
 }
 
@@ -109,6 +120,7 @@ pub async fn get_layers(
                 source_layer: layer.source_layer(),
                 content_type: layer.content_type(),
                 instance: layer.instance.clone(),
+                model_bundles: layer.model_bundle_level.map(|level| ModelBundles { level }),
                 endpoints,
             })
         })
@@ -326,6 +338,23 @@ pub async fn get_content_payload(
         .ok_or(StatusCode::NOT_FOUND)?;
     let root = UriAbsoluteStr::new(&content_root).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let resolved = resolve_content_uri(root, &paths.rest).ok_or(StatusCode::NOT_FOUND)?;
+
+    // Every model a cell's points place, in one response
+    if layer_def.model_bundle_level.is_some() && model_bundles::is_bundle(&paths.rest) {
+        let bytes =
+            model_bundles::bundle(&app_state, &layer_def, &paths.token, root, &paths.rest).await?;
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/zip"),
+        );
+        // Its entries are compressed already: not again
+        headers.insert(
+            header::CONTENT_ENCODING,
+            HeaderValue::from_static("identity"),
+        );
+        return Ok((headers, bytes).into_response());
+    }
 
     if let Some(options) = layer_def.inline_owt_referenced_models()
         && inline_owt_referenced_models::transforms_payload(&paths.rest)

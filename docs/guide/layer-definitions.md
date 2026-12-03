@@ -42,6 +42,10 @@ locate source content. To accomplish this, several key elements are necessary:
   `{PROPERTIES_SCHEMA_URI}` is where `propertiesSchema` is served.
 - `propertiesSchema`: Optional. A vector layer's features' properties schema,
   as packages hold them in `extensions/MAXAR_content_geojson/properties/`.
+- `modelBundleLevel`: Optional, for GeoJSON layers whose points place models
+  (`OWT_MDL`): serve each cell's models at this level as one bundle (see
+  [Model bundles](/api/3d-tiles#model-bundles)). At or below the content level;
+  14 suits buildings.
 - `description`: An optional string to include in the layer list.
 - `assetId`: For emulation, a numeric ID for this asset. Be sure to use a unique
   value for each layer.

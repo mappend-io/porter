@@ -23,6 +23,7 @@ GET /layers
 | `sourceLayer` | `string?` | The source layer the packages hold, as `Group/Layer`, e.g. `Navmesh/Navmesh64mSrf`: the archive's path under the packages' `vectors/` folder in `sourceUriContentTemplate`, without `.3tz`. Left out for other layers, like terrain. |
 | `contentType` | `string` | `VECTOR` for GeoJSON layers, `MESH` for glTF layers (terrain, and models combined from points), as packages' `content_type` says. |
 | `instance` | `string?` | The instance of a template the layer is from (see [Templates and instances](/guide/layer-definitions#templates-and-instances)). Left out for layers with a config of their own. |
+| `modelBundles` | `object?` | For layers whose points place models: `{ "level": 14 }`. Every model the points in a cell at that level place is served as one bundle; see [Model bundles](/api/3d-tiles#model-bundles). |
 | `endpoints` | `Endpoint[]` | User-consumable entry points. At least one. |
 
 ### Endpoint

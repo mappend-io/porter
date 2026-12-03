@@ -34,6 +34,7 @@ pub mod inline_owt_referenced_models;
 pub mod layer_definition;
 pub mod logging;
 pub mod middleware;
+pub mod model_bundles;
 pub mod s2_utils;
 pub mod tiles3d;
 pub mod utils;

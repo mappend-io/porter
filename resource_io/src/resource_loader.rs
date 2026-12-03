@@ -347,10 +347,60 @@ impl ResourceLoader {
         uris: &[&UriAbsoluteStr],
     ) -> HashMap<UriAbsoluteString, Result<Bytes, Error>> {
         use futures::stream::{self, StreamExt};
+
+        let (errors, entries, fallback) = self.read_coalesced(uris).await;
+        let mut results: HashMap<_, _> = errors.into_iter().map(|(u, e)| (u, Err(e))).collect();
+        results.extend(decompress_entries(entries).await);
+
+        let rest: Vec<_> = stream::iter(fallback.into_iter().map(|uri| async move {
+            let result = self.read_async(uri.as_ref()).await;
+            (uri, result)
+        }))
+        .buffer_unordered(READ_MANY_FALLBACK_CONCURRENCY)
+        .collect()
+        .await;
+        results.extend(rest);
+
+        results
+    }
+
+    /// Read many URIs' entries at once, as `read_many` does, but as stored:
+    /// still compressed, to pass on as they are
+    pub async fn read_many_entries(
+        &self,
+        uris: &[&UriAbsoluteStr],
+    ) -> HashMap<UriAbsoluteString, Result<ArchiveEntry, Error>> {
+        use futures::stream::{self, StreamExt};
+
+        let (errors, entries, fallback) = self.read_coalesced(uris).await;
+        let mut results: HashMap<_, _> = errors.into_iter().map(|(u, e)| (u, Err(e))).collect();
+        results.extend(entries.into_iter().map(|(u, e)| (u, Ok(e))));
+
+        let rest: Vec<_> = stream::iter(fallback.into_iter().map(|uri| async move {
+            let result = self.read_entry_async(uri.as_ref()).await;
+            (uri, result)
+        }))
+        .buffer_unordered(READ_MANY_FALLBACK_CONCURRENCY)
+        .collect()
+        .await;
+        results.extend(rest);
+
+        results
+    }
+
+    /// The entries of `uris` that coalesced exact-range reads find, and the
+    /// uris that are invalid, or that need the regular path
+    async fn read_coalesced(
+        &self,
+        uris: &[&UriAbsoluteStr],
+    ) -> (
+        Vec<(UriAbsoluteString, Error)>,
+        Vec<(UriAbsoluteString, ArchiveEntry)>,
+        Vec<UriAbsoluteString>,
+    ) {
         use std::collections::BTreeMap;
 
-        let mut results = HashMap::with_capacity(uris.len());
-
+        let mut errors = vec![];
         // Anything that can't be resolved with a ranged read takes the regular path
         let mut fallback: Vec<UriAbsoluteString> = vec![];
 
@@ -359,7 +409,7 @@ impl ResourceLoader {
         for uri in uris {
             let owned = UriAbsoluteStr::to_owned(*uri);
             if let Err(e) = Self::validate_uri(uri) {
-                results.insert(owned, Err(e));
+                errors.push((owned, e));
                 continue;
             }
             match Self::split_archive_parts(uri.as_str()) {
@@ -385,19 +435,7 @@ impl ResourceLoader {
                 Err(_) => fallback.extend(members.into_iter().map(|(uri, _)| uri)),
             }
         }
-
-        results.extend(decompress_entries(entries).await);
-
-        let rest: Vec<_> = stream::iter(fallback.into_iter().map(|uri| async move {
-            let result = self.read_async(uri.as_ref()).await;
-            (uri, result)
-        }))
-        .buffer_unordered(READ_MANY_FALLBACK_CONCURRENCY)
-        .collect()
-        .await;
-        results.extend(rest);
-
-        results
+        (errors, entries, fallback)
     }
 
     // Fetch entries of one archive with coalesced exact-range reads. Returns the

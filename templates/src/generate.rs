@@ -254,6 +254,10 @@ pub struct Models {
     /// A model layer's `tileLevel`, by F-code
     #[serde(default)]
     pub tile_level: BTreeMap<String, i32>,
+    /// The level at which the points that place models serve bundles of
+    /// every model a cell's points place (`modelBundleLevel`)
+    #[serde(default)]
+    pub bundle_level: Option<i32>,
 }
 
 /// Point layers by F-code, or "all": every point layer whose features carry
@@ -684,6 +688,9 @@ pub fn template(input: &Input, data_model: &DataModel, resources: &Resources) ->
             "propertiesSchema".into(),
             layer.properties_schema(places_models),
         );
+        if places_models && let Some(level) = models.bundle_level {
+            config.insert("modelBundleLevel".into(), json!(level));
+        }
         layers.push(TemplateLayer {
             name: name.clone(),
             config,
@@ -728,6 +735,14 @@ pub fn template(input: &Input, data_model: &DataModel, resources: &Resources) ->
         }
     }
 
+    if let Some(level) = models.bundle_level
+        && !(input.levels.vectors..=30).contains(&level)
+    {
+        bail!(
+            "bundle_level {level} must be between the vector level {} and 30",
+            input.levels.vectors
+        );
+    }
     for fcode in models.tile_level.keys() {
         if !named.values().any(|(_, l)| l.fcode == *fcode && inline(l)) {
             bail!("tile_level {fcode} names no model layer");
@@ -896,6 +911,7 @@ mod tests {
         points = ["AL013"]
         inline = ["AL013"]
         tile_level = { AL013 = 14 }
+        bundle_level = 14
 
         [terrain.rasters]
         elevation = "dtm/{FACE}/{LEVEL}/{COL}/{ROW}.tif"
@@ -1063,6 +1079,9 @@ mod tests {
         assert_eq!(buildings.config["rootGeometricError"], json!(16384.0));
         let towers = layer(&template, "Structure.TowerPnt");
         assert_eq!(towers.config["rootGeometricError"], json!(4096.0));
+        // Points that place models serve bundles of them
+        assert_eq!(buildings.config["modelBundleLevel"], json!(14));
+        assert!(!towers.config.contains_key("modelBundleLevel"));
         let cables = layer(&template, "UtilityInfrastructure.CableCrv");
         assert_eq!(cables.config["rootGeometricError"], json!(4096.0));
         // 3D surfaces by exception
@@ -1206,6 +1225,8 @@ mod tests {
         assert!(generate(&not_placing).is_err());
         let orphan_level = INPUT.replace(r#"inline = ["AL013"]"#, "inline = []");
         assert!(generate(&orphan_level).is_err());
+        let coarse_bundles = INPUT.replace("bundle_level = 14", "bundle_level = 11");
+        assert!(generate(&coarse_bundles).is_err());
     }
 
     #[test]

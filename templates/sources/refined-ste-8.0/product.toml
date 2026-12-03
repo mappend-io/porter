@@ -65,6 +65,10 @@ points = ["AL013", "AQ045", "AQ056"]
 # spans and bridge piers
 inline = ["AL013", "AQ045", "AQ056"]
 tile_level = { AL013 = 14 }
+# The points that place models also serve bundles of every model a cell's
+# points place ({face}/{level}/{col}/{row}.models), so a client reads a
+# cell's models in one request rather than one each: at L14, a few MB each
+bundle_level = 14
 
 [terrain.rasters]
 elevation = "dtm/{FACE}/{LEVEL}/{COL}/{ROW}.tif"

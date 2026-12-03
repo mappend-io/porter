@@ -9223,6 +9223,7 @@
       "config": {
         "description": "Population: Building points",
         "heightsLayer": "{INSTANCE}.terrain",
+        "modelBundleLevel": 14,
         "propertiesSchema": {
           "geometry": {
             "dimensions": 3,
@@ -14257,6 +14258,7 @@
       "config": {
         "description": "TransportationGround: Bridge Pier points",
         "heightsLayer": "{INSTANCE}.terrain",
+        "modelBundleLevel": 14,
         "propertiesSchema": {
           "geometry": {
             "dimensions": 3,
@@ -14523,6 +14525,7 @@
       "config": {
         "description": "TransportationGround: Bridge Span points",
         "heightsLayer": "{INSTANCE}.terrain",
+        "modelBundleLevel": 14,
         "propertiesSchema": {
           "geometry": {
             "dimensions": 3,

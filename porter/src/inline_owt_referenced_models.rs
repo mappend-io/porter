@@ -59,8 +59,8 @@ impl Options {
 }
 
 /// A model placed by one point of a source feature
-struct Placement {
-    model_uri: UriAbsoluteString,
+pub(crate) struct Placement {
+    pub(crate) model_uri: UriAbsoluteString,
     leaf: CellID,
     lon: f64,
     lat: f64,
@@ -74,7 +74,7 @@ impl Placement {
         local_to_ecef_with_rotation(self.lon, self.lat, self.elev, 0.0, self.heading, 0.0)
     }
 
-    fn in_cell(&self, cell: CellID) -> bool {
+    pub(crate) fn in_cell(&self, cell: CellID) -> bool {
         self.leaf.parent(cell.level()) == cell
     }
 }
@@ -103,7 +103,7 @@ impl Default for SourceCache {
     }
 }
 
-async fn source_placements(
+pub(crate) async fn source_placements(
     app_state: &AppState,
     geojson_uri: &UriAbsoluteStr,
 ) -> Result<Arc<Vec<Placement>>, StatusCode> {
@@ -181,7 +181,7 @@ fn parse_placements(
 }
 
 /// The source GeoJSON holding `cell`'s models, inside the package at `root`
-fn source_geojson_uri(
+pub(crate) fn source_geojson_uri(
     root: &UriAbsoluteStr,
     cell: CellID,
     source_level: i32,
