@@ -49,6 +49,10 @@ impl AppState {
             .context("Could not fetch layer definition")
     }
 
+    /// Every layer under the layer config URI that loads. A layer that doesn't
+    /// (unreadable, invalid JSON, or options this version doesn't support) is
+    /// logged and left out, so one broken definition doesn't take down the
+    /// others. Failing to list the layer config URI is still an error.
     pub async fn get_layer_definitions(&self) -> Result<Vec<Arc<LayerDefinition>>> {
         let root_uri = UriAbsoluteStr::new(&self.config.layer_config_uri)?;
 
@@ -70,12 +74,84 @@ impl AppState {
             .into_iter()
             .map(|id| {
                 let this = self.clone();
-                async move { this.get_layer_definition(&id).await }
+                async move {
+                    let result = this.get_layer_definition(&id).await;
+                    (id, result)
+                }
             })
             .collect();
 
         let results = futures::future::join_all(tasks).await;
-        let definitions: Result<Vec<Arc<LayerDefinition>>> = results.into_iter().collect();
-        definitions
+        let definitions = results
+            .into_iter()
+            .filter_map(|(id, result)| match result {
+                Ok(def) => Some(def),
+                Err(e) => {
+                    tracing::warn!("Skipping layer {id}: {e:#}");
+                    None
+                }
+            })
+            .collect();
+        Ok(definitions)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::Parser;
+    use resource_io::ResourceLoaderConfig;
+
+    const VALID_LAYER: &str = r#"{
+        "sourceUriContentTemplate": "file:///nowhere/{CONTENT_ROOT_TOKEN}/terrain.3tz",
+        "sourceS2ContentPackageLevel": 7,
+        "sourceS2ContentMinLevel": 7,
+        "sourceS2ContentMaxLevel": 12,
+        "sourceS2ContentExtension": "glb",
+        "sourceS2ContentCoverageTokens": ["1"],
+        "rootGeometricError": 131072,
+        "tilesetRootProperty": {},
+        "tilesetExtensionsUsed": [],
+        "tilesetExtensionsRequired": [],
+        "version": 0,
+        "assetId": 0
+    }"#;
+
+    #[tokio::test]
+    async fn layer_listing_skips_broken_layers() {
+        let dir = std::env::temp_dir().join(format!("porter-layer-listing-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("good.json"), VALID_LAYER).unwrap();
+        std::fs::write(dir.join("not-json.json"), "{").unwrap();
+        // An option this version doesn't know, as from a newer config
+        let unknown_option = VALID_LAYER.replacen(
+            r#""version": 0"#,
+            r#""version": 0, "contentTransforms": [{"name": "inline_owt_referenced_models", "noSuchOption": 1}]"#,
+            1,
+        );
+        std::fs::write(dir.join("unknown-option.json"), unknown_option).unwrap();
+
+        let config = Config::parse_from([
+            "porter",
+            "--base-url",
+            "http://localhost:3200",
+            "--layer-config-uri",
+            &format!("file://{}/", dir.display()),
+        ]);
+        let state = AppState {
+            raster_source_cache: terrarium::RasterSourceCache::new(
+                config.raster_source_cache_size.as_u64(),
+            ),
+            config,
+            resource_loader: ResourceLoader::new(ResourceLoaderConfig::default()).await,
+            layer_definition_cache: Arc::new(Cache::new(16)),
+            inline_owt_referenced_models_sources: Default::default(),
+        };
+
+        let layers = state.get_layer_definitions().await;
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        let ids: Vec<_> = layers.unwrap().iter().map(|l| l.id.clone()).collect();
+        assert_eq!(ids, vec!["good"]);
     }
 }

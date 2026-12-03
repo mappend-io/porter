@@ -12,7 +12,7 @@ GET /layers
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `items` | `Layer[]` | All layers available. May be empty. |
+| `items` | `Layer[]` | All layers available. May be empty. Layers whose definitions fail to load are left out and logged at `warn`. |
 
 ### Layer
 
