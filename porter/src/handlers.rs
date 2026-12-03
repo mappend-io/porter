@@ -258,9 +258,46 @@ pub async fn get_content_toplevel(
             StatusCode::BAD_GATEWAY
         }
     })?;
+    // The package says its features' properties schema is beside its
+    // archive, which isn't served: point it at the layer's
+    let mut tileset = tileset;
+    if layer_def.properties_schema.is_some()
+        && let Some(uri) = tileset
+            .root_property
+            .other
+            .get_mut("metadata")
+            .and_then(|m| m.pointer_mut("/extensions/MAXAR_content_geojson/propertiesSchemaUri"))
+    {
+        *uri = serde_json::json!("../../properties.schema.json");
+    }
     counter!("porter_package_tilesets_total").increment(1);
 
     Ok(Json(tileset))
+}
+
+#[derive(Deserialize)]
+pub struct GetPropertiesSchemaPaths {
+    pub id: String,
+    // Busts caches when the layer changes. Not checked.
+    #[allow(dead_code)]
+    pub hash: String,
+}
+
+/// A GeoJSON layer's features' properties schema, where its tileset
+/// metadata's `propertiesSchemaUri` points
+pub async fn get_properties_schema(
+    State(app_state): State<AppState>,
+    Path(paths): Path<GetPropertiesSchemaPaths>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    let layer_def = app_state
+        .get_layer_definition(&paths.id)
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    layer_def
+        .properties_schema
+        .clone()
+        .map(Json)
+        .ok_or(StatusCode::NOT_FOUND)
 }
 
 #[derive(Deserialize)]

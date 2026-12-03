@@ -111,6 +111,11 @@ impl Instance {
                 json!(self.coverage_tokens),
             );
             config.insert("version".into(), json!(self.version));
+            if let Some(schema) = &template.tileset_schema {
+                config
+                    .entry("tilesetSchema")
+                    .or_insert_with(|| schema.clone());
+            }
             config.insert("assetId".into(), json!(asset_id(&layer_id)));
             if let Some(description) = &self.description {
                 let layer_description = config.get("description").and_then(Value::as_str);
@@ -163,13 +168,13 @@ mod tests {
                 Value::Object(map) => map,
                 _ => unreachable!(),
             },
-            group: json!({}),
         };
         Template {
             id: "refined-ste-8.0".to_string(),
             name: "Refined".to_string(),
             refined_tp_version: Some("8.0".to_string()),
             data_model_version: "dm".to_string(),
+            tileset_schema: Some(json!({ "id": "refined_ste_8_0" })),
             layers: vec![
                 layer(
                     "terrain",
@@ -222,6 +227,7 @@ mod tests {
                 "sourceS2ContentCoverageTokens": ["1", "3"],
                 "version": 2,
                 "assetId": asset_id("ngc.Population.BuildingPnt"),
+                "tilesetSchema": { "id": "refined_ste_8_0" },
             })
         );
         assert_eq!(

@@ -17,7 +17,6 @@ path = "~/proj/vantor/dapper/share/owt/data_model/OWT_Data_Model_internal_single
 terrain = "terrain.3tz"
 vectors = "vectors/{group}/{name}{suffix}.3tz"
 suffixes = { point = "Pnt", curve = "Crv", surface = "Srf" }
-schemas = "extensions/MAXAR_content_geojson/properties/{fcode}_{geometry}.schema.json"
 
 [levels]
 package = 7
@@ -47,17 +46,22 @@ group = "Navmesh"
 name = "Navmesh32m"
 fcode = "NAVMESH_32M"
 geometry = "surface"
+attributes = [{ id = "TERRAIN_TYPE", name = "Terrain type", type = "integer", required = true }]
 
 [[extra_layers]]
 group = "Navmesh"
 name = "Navmesh64m"
 fcode = "NAVMESH_64M"
 geometry = "surface"
+attributes = [{ id = "TERRAIN_TYPE", name = "Terrain type", type = "integer", required = true }]
 
-# Point layers also served as inlined models (Mdl): buildings, bridge spans
-# and bridge piers. "all" would be every point layer whose features carry
-# OWT_MDL.
+# Point layers whose points place models in these packs: their properties
+# schemas mark OWT_MDL and AOO as the model and its rotation. "all" would be
+# every point layer whose features carry OWT_MDL.
 [models]
+points = ["AL013", "AQ045", "AQ056"]
+# Of those, the ones also served as inlined models (Mdl): buildings, bridge
+# spans and bridge piers
 inline = ["AL013", "AQ045", "AQ056"]
 tile_level = { AL013 = 14 }
 
@@ -65,3 +69,34 @@ tile_level = { AL013 = 14 }
 elevation = "dtm/{FACE}/{LEVEL}/{COL}/{ROW}.tif"
 imagery = "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg"
 classes = { lulc = { content = "lulc/{FACE}/{LEVEL}/{COL}/{ROW}.png", colors = "lulc-colors.toml" } }
+
+# What each layer's root tileset has, as the packages' tilesets have it.
+# What only a package can say (its token, dates, ids, whether it has models)
+# is left out.
+[tileset]
+# Classes tileset and tile, the same in every package but for its id
+schema = "tileset-schema.json"
+properties = { schema = "wff/18", wff_version = "1.8" }
+
+[tileset.terrain]
+properties = { capture_platform = "SATELLITE", capture_sensor = "ELECTRO_OPTICAL", geometry_model = "BARE_EARTH", max_leaf_texture_resolution = 0.5, min_leaf_texture_resolution = 0.5, texture_features = ["owt_lulc"] }
+extensions_used = ["3DTILES_content_gltf", "VRICON_class"]
+extensions_required = ["3DTILES_content_gltf"]
+
+[tileset.terrain.extensions.3DTILES_content_gltf]
+extensionsRequired = ["KHR_texture_transform"]
+extensionsUsed = ["EXT_mesh_features", "EXT_structural_metadata", "KHR_materials_unlit", "KHR_texture_transform", "MAXAR_image_ortho"]
+extras = { draftVersion = "0.0.0" }
+
+[tileset.terrain.extensions.VRICON_class]
+texture = [{ class = 4352, name = "owt_lulc" }]
+
+[tileset.vectors]
+properties = { geometry_model = "OBJECTS" }
+extensions_used = ["MAXAR_content_geojson"]
+extensions_required = ["MAXAR_content_geojson"]
+extensions = { MAXAR_content_geojson = { extras = { draftVersion = "0.0.0" } } }
+
+# Models inlined from points, served as glTF
+[tileset.models]
+properties = { geometry_model = "OBJECTS" }

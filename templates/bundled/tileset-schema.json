@@ -1,0 +1,258 @@
+{
+  "classes": {
+    "tile": {
+      "properties": {
+        "max_height": {
+          "componentType": "FLOAT32",
+          "name": "Maximum Tile Height",
+          "optional": true,
+          "semantic": "TILE_MAXIMUM_HEIGHT",
+          "type": "SCALAR"
+        },
+        "min_height": {
+          "componentType": "FLOAT32",
+          "name": "Minimum Tile Height",
+          "optional": true,
+          "semantic": "TILE_MINIMUM_HEIGHT",
+          "type": "SCALAR"
+        },
+        "texture_resolution": {
+          "componentType": "FLOAT32",
+          "name": "Estimated Texture Resolution",
+          "optional": true,
+          "semantic": "MAXAR_TEXTURE_RESOLUTION",
+          "type": "SCALAR"
+        }
+      }
+    },
+    "tileset": {
+      "properties": {
+        "capture_platform": {
+          "name": "Capture Platform",
+          "optional": true,
+          "semantic": "MAXAR_CAPTURE_PLATFORM",
+          "type": "STRING"
+        },
+        "capture_sensor": {
+          "name": "Capture Sensor",
+          "optional": true,
+          "semantic": "MAXAR_CAPTURE_SENSOR",
+          "type": "STRING"
+        },
+        "collection_id": {
+          "name": "Collection identifier",
+          "optional": true,
+          "semantic": "MAXAR_COLLECTION_ID",
+          "type": "STRING"
+        },
+        "content_type": {
+          "default": "MESH",
+          "name": "Content Type",
+          "optional": true,
+          "semantic": "MAXAR_CONTENT_TYPE",
+          "type": "STRING"
+        },
+        "controlled_by": {
+          "name": "Controlling DoD office",
+          "optional": true,
+          "semantic": "WFF_DISTRIBUTION_CONTROLLED_BY",
+          "type": "STRING"
+        },
+        "created": {
+          "name": "Created date",
+          "optional": true,
+          "semantic": "MAXAR_CREATION_DATE",
+          "type": "STRING"
+        },
+        "dapper_asset_type": {
+          "name": "Dapper asset type",
+          "optional": true,
+          "type": "STRING"
+        },
+        "dapper_version": {
+          "name": "The version of the dapper used to generate this content",
+          "optional": true,
+          "type": "STRING"
+        },
+        "data_model_version": {
+          "name": "The version of the OWT data model used to generate this content",
+          "optional": true,
+          "type": "STRING"
+        },
+        "distribution": {
+          "default": "UNDECLARED",
+          "name": "Distribution",
+          "optional": true,
+          "semantic": "WFF_DISTRIBUTION_CATEGORY",
+          "type": "STRING"
+        },
+        "distribution_date": {
+          "name": "The date of production",
+          "optional": true,
+          "semantic": "WFF_DISTRIBUTION_DATE",
+          "type": "STRING"
+        },
+        "distribution_statement": {
+          "default": "Undeclared",
+          "name": "Distribution Statement",
+          "optional": true,
+          "semantic": "WFF_DISTRIBUTION_STATEMENT",
+          "type": "STRING"
+        },
+        "export_id": {
+          "name": "Export identifier",
+          "optional": true,
+          "semantic": "MAXAR_EXPORT_ID",
+          "type": "STRING"
+        },
+        "f_codes": {
+          "array": true,
+          "name": "F_CODE values used in this dataset",
+          "optional": true,
+          "type": "STRING"
+        },
+        "feature_geometry_types": {
+          "array": true,
+          "name": "Feature geometry types used in this dataset: point, curve, surface",
+          "optional": true,
+          "type": "STRING"
+        },
+        "geometry_model": {
+          "default": "SURFACE",
+          "name": "Geometry Model",
+          "optional": true,
+          "semantic": "MAXAR_GEOMETRY_MODEL",
+          "type": "STRING"
+        },
+        "id": {
+          "name": "Provider Specific dataset ID",
+          "optional": true,
+          "semantic": "ID",
+          "type": "STRING"
+        },
+        "licenses": {
+          "array": true,
+          "name": "Licenses",
+          "optional": true,
+          "semantic": "MAXAR_LICENSES",
+          "type": "STRING"
+        },
+        "materials_variants": {
+          "array": true,
+          "name": "Materials variants used",
+          "optional": true,
+          "semantic": "TILESET_MATERIALS_VARIANTS_NAMES",
+          "type": "STRING"
+        },
+        "max_leaf_texture_resolution": {
+          "componentType": "FLOAT32",
+          "name": "Max Leaf Texture Resolution",
+          "optional": true,
+          "semantic": "MAXAR_MAX_LEAF_TEXTURE_RESOLUTION",
+          "type": "SCALAR"
+        },
+        "min_leaf_texture_resolution": {
+          "componentType": "FLOAT32",
+          "name": "Min Leaf Texture Resolution",
+          "optional": true,
+          "semantic": "MAXAR_MIN_LEAF_TEXTURE_RESOLUTION",
+          "type": "SCALAR"
+        },
+        "models_present": {
+          "default": false,
+          "name": "Referenced models present in dataset",
+          "optional": true,
+          "type": "BOOLEAN"
+        },
+        "name": {
+          "name": "Dataset name",
+          "optional": false,
+          "semantic": "NAME",
+          "type": "STRING"
+        },
+        "nonvisual_geometry_types": {
+          "array": true,
+          "name": "Nonvisual geometry types present",
+          "optional": true,
+          "semantic": "MAXAR_NONVISUAL_GEOMETRY_TYPES",
+          "type": "STRING"
+        },
+        "ortho_texture_features": {
+          "array": true,
+          "optional": true,
+          "semantic": "MAXAR_ORTHO_TEXTURE_FEATURES",
+          "type": "STRING"
+        },
+        "point_of_contact": {
+          "name": "Point-of-contact",
+          "optional": true,
+          "semantic": "WFF_POINT_OF_CONTACT",
+          "type": "STRING"
+        },
+        "provider": {
+          "name": "Provider identifier",
+          "optional": true,
+          "semantic": "WFF_PROVIDER",
+          "type": "STRING"
+        },
+        "reference_epoch": {
+          "default": "2005.0",
+          "name": "Reference Epoch",
+          "optional": true,
+          "semantic": "TILESET_CRS_COORDINATE_EPOCH",
+          "type": "STRING"
+        },
+        "reference_system": {
+          "default": "EPSG:7664",
+          "name": "Reference System",
+          "optional": true,
+          "semantic": "TILESET_CRS_GEOCENTRIC",
+          "type": "STRING"
+        },
+        "refined_tp_version": {
+          "name": "Refined Terrain Pack Version",
+          "optional": true,
+          "type": "STRING"
+        },
+        "runtime_enabled": {
+          "default": false,
+          "name": "Runtime enabled dataset",
+          "optional": true,
+          "semantic": "MAXAR_RUNTIME_ENABLED",
+          "type": "BOOLEAN"
+        },
+        "schema": {
+          "name": "WFF Schema identifier",
+          "optional": true,
+          "type": "STRING"
+        },
+        "security": {
+          "default": "UNDECLARED",
+          "name": "Security level",
+          "optional": true,
+          "semantic": "WFF_DISTRIBUTION_SECURITY",
+          "type": "STRING"
+        },
+        "source_ids": {
+          "array": true,
+          "name": "Source IDs",
+          "optional": true,
+          "semantic": "MAXAR_SOURCE_IDS",
+          "type": "STRING"
+        },
+        "texture_features": {
+          "array": true,
+          "optional": true,
+          "semantic": "MAXAR_TEXTURE_FEATURES",
+          "type": "STRING"
+        },
+        "wff_version": {
+          "name": "WFF Schema version",
+          "optional": false,
+          "semantic": "WFF_VERSION",
+          "type": "STRING"
+        }
+      }
+    }
+  }
+}

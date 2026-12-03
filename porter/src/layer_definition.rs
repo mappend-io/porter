@@ -35,8 +35,11 @@ pub struct LayerDefinition {
     pub tileset_root_property: tiles3d::RootProperty,
     pub tileset_extensions_used: Vec<String>,
     pub tileset_extensions_required: Vec<String>,
-    pub tileset_metadata: Option<tiles3d::Metadata>,
-    pub tileset_schema: Option<tiles3d::Schema>,
+    /// The root tileset's `metadata`, as packages' tilesets have it. A
+    /// `{PROPERTIES_SCHEMA_URI}` in it is where `propertiesSchema` is served.
+    pub tileset_metadata: Option<serde_json::Value>,
+    /// The root tileset's metadata `schema`
+    pub tileset_schema: Option<serde_json::Value>,
     // Arbitrary value, helps cache-busting if the underlying content changes
     pub version: i32,
     #[serde(default)]
@@ -63,6 +66,11 @@ pub struct LayerDefinition {
     /// The layer whose base globe gives heights to the tiles Porter builds,
     /// like a terrain layer for a vector layer. Without it, a layer's own base
     /// globe gives them, if it has one.
+    /// The properties schema of a GeoJSON layer's features, as packages hold
+    /// it (`extensions/MAXAR_content_geojson/properties/…`)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub properties_schema: Option<serde_json::Value>,
+
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heights_layer: Option<String>,
     /// Meters below the base globe's heights
@@ -266,6 +274,23 @@ impl LayerDefinition {
             max,
         );
 
+        let hash = self.hash();
+        let mut root_property = self.tileset_root_property.clone();
+        // Metadata and its schema, as packages' tilesets have them. The schema
+        // is here, in the root, so clients find it for the packages' tiles'
+        // metadata too.
+        let not_empty = |v: &&serde_json::Value| v.as_object().is_none_or(|o| !o.is_empty());
+        if let Some(metadata) = self.tileset_metadata.as_ref().filter(not_empty) {
+            let uri = format!("{}/{hash}/properties.schema.json", self.id);
+            root_property.other.insert(
+                "metadata".into(),
+                replace_strings(metadata, templates::PROPERTIES_SCHEMA_URI, &uri),
+            );
+        }
+        if let Some(schema) = self.tileset_schema.as_ref().filter(not_empty) {
+            root_property.other.insert("schema".into(), schema.clone());
+        }
+
         tiles3d::Tileset {
             asset: Asset::default(),
             geometric_error: self.geometric_error_for_level(0) * 128.0,
@@ -275,13 +300,13 @@ impl LayerDefinition {
                 children: vec![],
                 content: Some(Content {
                     bounding_volume: None,
-                    uri: format!("{}/{}/tileset.json", self.id, self.hash()),
+                    uri: format!("{}/{hash}/tileset.json", self.id),
                     root_property: RootProperty::default(),
                 }),
                 refine: Some(tiles3d::RefineMode::Replace),
                 root_property: RootProperty::default(),
             },
-            root_property: self.tileset_root_property.clone(),
+            root_property,
             extensions_used: self.tileset_extensions_used.clone(),
             extensions_required: self.tileset_extensions_required.clone(),
         }
@@ -455,6 +480,22 @@ impl LayerDefinition {
         } else {
             "MESH"
         }
+    }
+}
+
+/// `value` with `from` replaced by `to` in its strings
+fn replace_strings(value: &serde_json::Value, from: &str, to: &str) -> serde_json::Value {
+    match value {
+        serde_json::Value::String(s) => serde_json::Value::String(s.replace(from, to)),
+        serde_json::Value::Array(items) => {
+            serde_json::Value::Array(items.iter().map(|v| replace_strings(v, from, to)).collect())
+        }
+        serde_json::Value::Object(map) => serde_json::Value::Object(
+            map.iter()
+                .map(|(k, v)| (k.clone(), replace_strings(v, from, to)))
+                .collect(),
+        ),
+        other => other.clone(),
     }
 }
 
@@ -1065,5 +1106,36 @@ mod tests {
         layer.source_s2_content_extension = "glb".to_string();
         assert_eq!(layer.source_layer(), None);
         assert_eq!(layer.content_type(), "MESH");
+    }
+
+    #[test]
+    fn root_tilesets_carry_the_layers_metadata_and_schema() {
+        let mut layer = tree_layer(serde_json::json!([]));
+        // Plain configs' empty metadata and schema: none in the tileset, and
+        // the config serializes (and so hashes) as it did
+        layer.tileset_metadata = Some(serde_json::json!({}));
+        layer.tileset_schema = Some(serde_json::json!({}));
+        let json = serde_json::to_string(&layer).unwrap();
+        assert!(json.contains(r#""tilesetMetadata":{},"tilesetSchema":{}"#));
+        assert!(!json.contains("propertiesSchema"));
+        let plain = layer.root_tileset(&CellHeights::default());
+        assert!(plain.root_property.other.is_empty());
+
+        layer.tileset_metadata = Some(serde_json::json!({
+            "class": "tileset",
+            "properties": { "content_type": "VECTOR" },
+            "extensions": {
+                "MAXAR_content_geojson": { "propertiesSchemaUri": "{PROPERTIES_SCHEMA_URI}" }
+            }
+        }));
+        layer.tileset_schema = Some(serde_json::json!({ "id": "refined_ste_8_0", "classes": {} }));
+        let tileset = layer.root_tileset(&CellHeights::default());
+        let other = &tileset.root_property.other;
+        assert_eq!(
+            other["metadata"]["extensions"]["MAXAR_content_geojson"]["propertiesSchemaUri"],
+            serde_json::json!(format!("layer/{}/properties.schema.json", layer.hash()))
+        );
+        assert_eq!(other["metadata"]["properties"]["content_type"], "VECTOR");
+        assert_eq!(other["schema"]["id"], "refined_ste_8_0");
     }
 }

@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use clap::Parser;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use templates::generate::{DataModel, Input, template};
+use templates::generate::{DataModel, Input, Resources, template};
 
 #[derive(Parser)]
 #[command(
@@ -64,7 +64,17 @@ fn main() -> Result<()> {
         class_colors.insert(name.clone(), colors);
     }
 
-    let template = template(&input, &data_model, &class_colors)?;
+    let schema_path = resolve(base, &input.tileset.schema);
+    let tileset_schema = serde_json::from_slice(
+        &std::fs::read(&schema_path)
+            .with_context(|| format!("Reading {}", schema_path.display()))?,
+    )
+    .with_context(|| format!("Parsing {}", schema_path.display()))?;
+    let resources = Resources {
+        class_colors,
+        tileset_schema,
+    };
+    let template = template(&input, &data_model, &resources)?;
     let models = template
         .layers
         .iter()

@@ -3,7 +3,7 @@ use crate::config::Config;
 use crate::handlers::{
     get_base_globe_terrain_payload, get_child_tileset, get_content_payload, get_content_toplevel,
     get_features_api, get_features_collection, get_features_collections, get_features_conformance,
-    get_features_items, get_features_landing, get_layers, get_root_tileset,
+    get_features_items, get_features_landing, get_layers, get_properties_schema, get_root_tileset,
     get_root_tileset_top_node, get_terrarium_tile, get_wmts_class_tile, get_wmts_simple_imagery,
 };
 use crate::middleware::{cache_forever, cache_short, security_headers};
@@ -138,6 +138,10 @@ async fn main() -> Result<()> {
 
     let long_cache_routes = Router::new()
         .route("/{id}/{hash}/tileset.json", get(get_root_tileset_top_node))
+        .route(
+            "/{id}/{hash}/properties.schema.json",
+            get(get_properties_schema),
+        )
         .route(
             "/{id}/{hash}/t/{face}/{level}/{col}/{row}",
             get(get_child_tileset),

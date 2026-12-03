@@ -17,6 +17,9 @@ pub const INSTANCE: &str = "{INSTANCE}";
 /// In a fragment's strings: the instance's `baseGlobeTerrainUri`. A field
 /// that is only this is left out when the instance has none.
 pub const BASE_GLOBE_TERRAIN_URI: &str = "{BASE_GLOBE_TERRAIN_URI}";
+/// In a layer's tileset metadata: where its properties schema is served,
+/// which Porter fills in when it serves the tileset
+pub const PROPERTIES_SCHEMA_URI: &str = "{PROPERTIES_SCHEMA_URI}";
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -29,6 +32,9 @@ pub struct Template {
     /// The OWT data model the layers come from, as packages'
     /// `data_model_version` gives it
     pub data_model_version: String,
+    /// The metadata schema of every layer's root tileset
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tileset_schema: Option<serde_json::Value>,
     /// Terrain first, then the vector layers by name, each model layer after
     /// the point layer it's made from
     pub layers: Vec<TemplateLayer>,
@@ -41,11 +47,10 @@ pub struct TemplateLayer {
     /// `terrain`, `Population.BuildingPnt`
     pub name: String,
     /// A layer config, without what the instance gives: coverage tokens,
-    /// version and asset id
+    /// version and asset id. Its `tilesetMetadata` is what a package's tileset
+    /// says of the layer (and a pack's group for it), but for what only a
+    /// package can say: its token, its dates, whether it has models.
     pub config: serde_json::Map<String, serde_json::Value>,
-    /// The group a package gives the layer in its tileset, without what only a
-    /// package can say: its token in the name, and whether it has models
-    pub group: serde_json::Value,
 }
 
 /// The templates bundled with Porter, as `make-template` generated them

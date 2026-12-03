@@ -37,6 +37,11 @@ locate source content. To accomplish this, several key elements are necessary:
   package level, the packages' own geometric errors apply.
 - `tilesetExtensionsRequired`: Set to `["MAXAR_content_geojson"]` if exposing a
   vector dataset, otherwise leave it as an empty array
+- `tilesetMetadata`, `tilesetSchema`: Optional. The root tileset's `metadata`
+  and metadata `schema`, as a package's tileset has them. In the metadata,
+  `{PROPERTIES_SCHEMA_URI}` is where `propertiesSchema` is served.
+- `propertiesSchema`: Optional. A vector layer's features' properties schema,
+  as packages hold them in `extensions/MAXAR_content_geojson/properties/`.
 - `description`: An optional string to include in the layer list.
 - `assetId`: For emulation, a numeric ID for this asset. Be sure to use a unique
   value for each layer.
@@ -228,6 +233,13 @@ packs: `my-dataset.terrain`, `my-dataset.Population.BuildingPnt`,
 the buildings as inlined models. Every layer is served, whether or not the
 dataset has data for it. Vector layers take their heights from the instance's
 terrain.
+
+Each layer's root tileset has the metadata and schema its packages' tilesets
+have (content type, F-codes, geometry types, data model version, and so on),
+and each vector layer's features' properties schema is served where that
+metadata's `propertiesSchemaUri` points, `{id}/{hash}/properties.schema.json`.
+What only a package can say (its token, dates, ids, whether it has models) is
+left out.
 
 - `template`: The template's id.
 - `sourceRoot`: The root of a pack, with `{CONTENT_ROOT_TOKEN}` for its package
