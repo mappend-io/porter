@@ -109,6 +109,10 @@ fn entry_content_type(path: &str, entry: &ArchiveEntry) -> Result<&'static str, 
     match extension.as_deref() {
         Some("glb") => return Ok("model/gltf-binary"),
         Some("json" | "geojson" | "gltf") => return Ok("application/json"),
+        Some("jpg" | "jpeg") => return Ok("image/jpeg"),
+        Some("png") => return Ok("image/png"),
+        Some("webp") => return Ok("image/webp"),
+        Some("ktx2") => return Ok("image/ktx2"),
         _ => {}
     }
     let prefix = entry
@@ -296,6 +300,14 @@ mod tests {
             entry_content_type("a/b.geojson", &entry).unwrap(),
             "application/json"
         );
+        assert_eq!(
+            entry_content_type("models/Building/facade.color.JPG", &entry).unwrap(),
+            "image/jpeg"
+        );
+        assert_eq!(
+            entry_content_type("models/Building/roof.png", &entry).unwrap(),
+            "image/png"
+        );
 
         // Unknown extensions are sniffed
         let glb = ArchiveEntry::stored(Bytes::from_static(b"glTF...."));
@@ -307,6 +319,10 @@ mod tests {
             entry_content_type("noextension", &entry).unwrap(),
             "application/json"
         );
+        let png = ArchiveEntry::stored(Bytes::from_static(b"\x89PNG\r\n\x1a\n...."));
+        assert_eq!(entry_content_type("texture", &png).unwrap(), "image/png");
+        let jpeg = ArchiveEntry::stored(Bytes::from_static(b"\xff\xd8\xff\xe0...."));
+        assert_eq!(entry_content_type("texture", &jpeg).unwrap(), "image/jpeg");
     }
 
     #[test]

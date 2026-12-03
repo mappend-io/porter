@@ -153,6 +153,12 @@ pub fn sniff_content_type(bytes: &[u8]) -> &'static str {
     if bytes.starts_with(b"glTF") {
         return "model/gltf-binary";
     }
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return "image/png";
+    }
+    if bytes.starts_with(b"\xff\xd8\xff") {
+        return "image/jpeg";
+    }
     let trimmed = bytes
         .iter()
         .position(|b| !b.is_ascii_whitespace())
