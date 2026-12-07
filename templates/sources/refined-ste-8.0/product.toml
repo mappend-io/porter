@@ -8,7 +8,6 @@
 [product]
 id = "refined-ste-8.0"
 name = "Refined STE 3D Terrain Pack 8.0"
-refined_tp_version = "8.0"
 
 [data_model]
 path = "~/proj/vantor/dapper/share/owt/data_model/OWT_Data_Model_internal_single_json_Sprint_63_v1_4b0edb70aa.json"
@@ -60,6 +59,10 @@ attributes = [{ id = "TERRAIN_TYPE", name = "Terrain type", type = "integer", re
 # schemas mark OWT_MDL and AOO as the model and its rotation. "all" would be
 # every point layer whose features carry OWT_MDL.
 [models]
+# Features place their models by this attribute; the points that do mark it
+# and their models' rotation in their properties schemas
+attribute = "OWT_MDL"
+semantics = { OWT_MDL = "MODEL_URI", AOO = "MODEL_ROTATION_Z_CW" }
 points = ["AL013", "AQ045", "AQ056"]
 # Of those, the ones also served as inlined models (Mdl): buildings, bridge
 # spans and bridge piers
@@ -77,14 +80,19 @@ classes = { lulc = { content = "lulc/{FACE}/{LEVEL}/{COL}/{ROW}.png", colors = "
 
 # What each layer's root tileset has, as the packages' tilesets have it.
 # What only a package can say (its token, dates, ids, whether it has models)
-# is left out.
+# is left out. Strings can name a layer's variables: {data_model_version},
+# and for vector and model layers {group}, {name} (the data model's), {layer}
+# (its archive's name), {fcode}, {geometry}, {geometry_type} and
+# {geometry_plural}. Capitals, like {PROPERTIES_SCHEMA_URI}, are Porter's.
 [tileset]
 # Classes tileset and tile, the same in every package but for its id
 schema = "tileset-schema.json"
-properties = { schema = "wff/18", wff_version = "1.8" }
+# Every layer's metadata properties
+properties = { schema = "wff/18", wff_version = "1.8", refined_tp_version = "8.0", data_model_version = "{data_model_version}" }
 
 [tileset.terrain]
-properties = { capture_platform = "SATELLITE", capture_sensor = "ELECTRO_OPTICAL", geometry_model = "BARE_EARTH", texture_features = ["owt_lulc"] }
+description = "Terrain"
+properties = { name = "Refined Terrain", content_type = "MESH", capture_platform = "SATELLITE", capture_sensor = "ELECTRO_OPTICAL", geometry_model = "BARE_EARTH", texture_features = ["owt_lulc"] }
 extensions_used = ["3DTILES_content_gltf", "VRICON_class"]
 extensions_required = ["3DTILES_content_gltf"]
 
@@ -97,14 +105,21 @@ extras = { draftVersion = "0.0.0" }
 texture = [{ class = 4352, name = "owt_lulc" }]
 
 [tileset.vectors]
-properties = { geometry_model = "OBJECTS" }
+description = "{group}: {name} {geometry_plural}"
+properties = { name = "{group}/{layer}", content_type = "VECTOR", geometry_model = "OBJECTS", f_codes = ["{fcode}"], feature_geometry_types = ["{geometry_type}"] }
+metadata_extensions = { MAXAR_content_geojson = { propertiesSchemaUri = "{PROPERTIES_SCHEMA_URI}" } }
 extensions_used = ["MAXAR_content_geojson"]
 extensions_required = ["MAXAR_content_geojson"]
 extensions = { MAXAR_content_geojson = { extras = { draftVersion = "0.0.0" } } }
 
 # Models inlined from points, served as glTF
 [tileset.models]
-properties = { geometry_model = "OBJECTS" }
+description = "{group}: {name} models"
+properties = { name = "{group}/{layer}", content_type = "MESH", geometry_model = "OBJECTS", f_codes = ["{fcode}"] }
+
+# Vector layers' properties schemas: these attributes, then the data model's
+[properties_schema]
+leading = [{ id = "F_CODE", name = "Feature Code", description = "The code that defines what the feature is.", type = "string", required = true }]
 
 # The variants of the product, each a template of its own
 # (refined-ste-8.0-{variant}): what's set here is merged over the rest.

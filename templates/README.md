@@ -13,6 +13,14 @@ fills in. See "Templates and instances" in `docs/guide/layer-definitions.md`.
   each its section merged over the rest: `refined-ste-8.0` has `ngc` (1.0m
   leaf data at L12) and `rvct` (0.5m at L13).
 
+What a product's layers say of themselves (their tilesets' metadata properties
+and extensions, their descriptions) is in `product.toml`'s `[tileset]`
+sections, not the generator: properties like `refined_tp_version` or
+`data_model_version` are set there, and strings can name each layer's
+variables, like `{data_model_version}`, `{group}`, `{layer}` or `{fcode}`
+(listed at the top of `[tileset]`). The generator only knows how to read the
+OWT data model.
+
 To regenerate a template, for example after changing its `product.toml` or
 for a new data model:
 

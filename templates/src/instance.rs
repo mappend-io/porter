@@ -172,8 +172,6 @@ mod tests {
         Template {
             id: "refined-ste-8.0".to_string(),
             name: "Refined".to_string(),
-            refined_tp_version: Some("8.0".to_string()),
-            data_model_version: "dm".to_string(),
             tileset_schema: Some(json!({ "id": "refined_ste_8_0" })),
             layers: vec![
                 layer(

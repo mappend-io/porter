@@ -4,9 +4,7 @@
 //! layer has the tileset metadata, schema and extensions its packages give
 //! it, and each vector layer the properties schema of its features.
 
-use crate::{
-    BASE_GLOBE_TERRAIN_URI, INSTANCE, PROPERTIES_SCHEMA_URI, SOURCE_ROOT, Template, TemplateLayer,
-};
+use crate::{BASE_GLOBE_TERRAIN_URI, INSTANCE, SOURCE_ROOT, Template, TemplateLayer};
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -82,6 +80,8 @@ pub struct Input {
     pub models: Models,
     pub terrain: Terrain,
     pub tileset: Tilesets,
+    #[serde(default)]
+    pub properties_schema: PropertiesSchema,
 }
 
 #[derive(Debug, Deserialize)]
@@ -89,7 +89,16 @@ pub struct Input {
 pub struct Product {
     pub id: String,
     pub name: String,
-    pub refined_tp_version: Option<String>,
+}
+
+/// What vector layers' properties schemas have besides the data model's
+/// attributes
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PropertiesSchema {
+    /// Attributes every schema starts with, like `F_CODE`
+    #[serde(default)]
+    pub leading: Vec<ExtraAttribute>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -243,9 +252,16 @@ pub struct ExtraAttribute {
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Models {
+    /// The attribute a feature places its model by, like `OWT_MDL`: the point
+    /// layers whose features have it are the ones "all" selects
+    #[serde(default)]
+    pub attribute: Option<String>,
+    /// Semantics that the properties schemas of the points that place models
+    /// give attributes, like `{ OWT_MDL = "MODEL_URI" }`
+    #[serde(default)]
+    pub semantics: BTreeMap<String, String>,
     /// Point layers (by F-code) whose points place models: their properties
-    /// schemas mark `OWT_MDL` and `AOO` as the model and its rotation, and
-    /// they load as far away as models do
+    /// schemas have the `semantics`, and they load as far away as models do
     #[serde(default)]
     pub points: Selection,
     /// Of those, the ones also served as inlined models (`Mdl` layers)
@@ -340,13 +356,20 @@ pub struct Tilesets {
     pub models: KindTileset,
 }
 
-/// The tileset of one kind of layer
+/// The tileset of one kind of layer. Its strings can name the layer's
+/// variables (see `Variables`).
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KindTileset {
-    /// Metadata properties of the kind
+    /// The layer's description
+    #[serde(default)]
+    pub description: Option<String>,
+    /// Metadata properties of the kind, over those of every layer
     #[serde(default)]
     pub properties: Map<String, Value>,
+    /// The metadata's extensions
+    #[serde(default)]
+    pub metadata_extensions: Map<String, Value>,
     #[serde(default)]
     pub extensions_used: Vec<String>,
     #[serde(default)]
@@ -361,6 +384,80 @@ pub struct KindTileset {
 pub struct Resources {
     pub class_colors: BTreeMap<String, BTreeMap<String, String>>,
     pub tileset_schema: Value,
+}
+
+/// A layer's variables, named `{name}` in the TOML's tileset strings:
+/// `{data_model_version}` for every layer, and for vector and model layers
+/// `{group}`, `{name}` (the data model's), `{layer}` (its archive's name, like
+/// `BuildingPnt`), `{fcode}`, `{geometry}`, `{geometry_type}` (like
+/// `MultiSurface2d`) and `{geometry_plural}`. Placeholders in capitals, like
+/// `{PROPERTIES_SCHEMA_URI}`, are left as they are, for Porter.
+type Variables = BTreeMap<&'static str, String>;
+
+/// `value` with its strings' variables filled in. A lowercase `{name}` that
+/// isn't a variable is an error, as a typo.
+fn fill(value: &Value, vars: &Variables) -> Result<Value> {
+    Ok(match value {
+        Value::String(s) => Value::String(fill_str(s, vars)?),
+        Value::Array(items) => {
+            Value::Array(items.iter().map(|v| fill(v, vars)).collect::<Result<_>>()?)
+        }
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .map(|(k, v)| Ok((k.clone(), fill(v, vars)?)))
+                .collect::<Result<_>>()?,
+        ),
+        other => other.clone(),
+    })
+}
+
+fn fill_str(s: &str, vars: &Variables) -> Result<String> {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(start) = rest.find('{') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        let name = after.find('}').map(|end| &after[..end]).filter(|name| {
+            !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+        });
+        match name {
+            Some(name) => {
+                let value = vars
+                    .get(name)
+                    .with_context(|| format!("No variable {{{name}}} for {s:?}"))?;
+                out.push_str(value);
+                rest = &after[name.len() + 1..];
+            }
+            None => {
+                out.push('{');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    Ok(out)
+}
+
+/// A layer's tileset metadata: every layer's properties and its kind's,
+/// and its kind's metadata extensions, filled in
+fn tileset_metadata(tilesets: &Tilesets, kind: &KindTileset, vars: &Variables) -> Result<Value> {
+    let mut properties = Map::new();
+    for (key, value) in tilesets.properties.iter().chain(&kind.properties) {
+        properties.insert(key.clone(), fill(value, vars)?);
+    }
+    let mut metadata = json!({ "class": "tileset", "properties": properties });
+    if !kind.metadata_extensions.is_empty() {
+        metadata["extensions"] = fill(&Value::Object(kind.metadata_extensions.clone()), vars)?;
+    }
+    Ok(metadata)
+}
+
+/// A layer's description, from its kind's, filled in
+fn description(kind: &KindTileset, vars: &Variables) -> Result<Option<Value>> {
+    kind.description
+        .as_ref()
+        .map(|d| Ok(json!(fill_str(d, vars)?)))
+        .transpose()
 }
 
 /// The parts of the OWT data model's single JSON file the template needs
@@ -434,6 +531,7 @@ pub fn archive_name(name: &str) -> String {
 }
 
 /// A feature attribute, as properties schemas list it
+#[derive(Clone)]
 struct SchemaAttribute {
     id: String,
     name: String,
@@ -463,6 +561,7 @@ impl VectorLayer {
         fcode: &str,
         feature: &Feature,
         attributes: &BTreeMap<String, Attribute>,
+        model_attribute: Option<&str>,
     ) -> Result<Self> {
         let required = feature.required_attributes.iter().map(|id| (id, true));
         let optional = feature.optional_attributes.iter().map(|id| (id, false));
@@ -486,41 +585,48 @@ impl VectorLayer {
             name: feature.name.clone(),
             fcode: fcode.to_string(),
             geometry,
-            has_models: feature
-                .required_attributes
-                .iter()
-                .chain(&feature.optional_attributes)
-                .any(|id| id == "OWT_MDL"),
+            has_models: model_attribute.is_some_and(|model| {
+                feature
+                    .required_attributes
+                    .iter()
+                    .chain(&feature.optional_attributes)
+                    .any(|id| id == model)
+            }),
             attributes,
         })
     }
 
     /// Its features' properties schema, as packages hold them at
-    /// `extensions/MAXAR_content_geojson/properties/{fcode}_{geometry}.schema.json`
-    fn properties_schema(&self, places_models: bool) -> Value {
-        let mut properties = vec![json!({
-            "description": "Feature Code - The code that defines what the feature is.",
-            "id": "F_CODE",
-            "required": true,
-            "type": "String",
-        })];
-        for attribute in &self.attributes {
-            let mut property = json!({
-                "description": format!("{} - {}", attribute.name, attribute.description),
-                "id": attribute.id,
-                "required": attribute.required,
-                "type": attribute.r#type.schema_type(),
-            });
-            let semantic = match attribute.id.as_str() {
-                "OWT_MDL" if places_models => Some("MODEL_URI"),
-                "AOO" if places_models => Some("MODEL_ROTATION_Z_CW"),
-                _ => None,
-            };
-            if let Some(semantic) = semantic {
-                property["semantic"] = json!(semantic);
-            }
-            properties.push(property);
-        }
+    /// `extensions/MAXAR_content_geojson/properties/{fcode}_{geometry}.schema.json`:
+    /// the leading attributes, then the layer's own, each with its semantic
+    /// if the layer's points place models
+    fn properties_schema(
+        &self,
+        leading: &[ExtraAttribute],
+        semantics: Option<&BTreeMap<String, String>>,
+    ) -> Value {
+        let leading = leading.iter().map(|a| SchemaAttribute {
+            id: a.id.clone(),
+            name: a.name.clone(),
+            description: a.description.clone(),
+            r#type: a.r#type,
+            required: a.required,
+        });
+        let properties: Vec<Value> = leading
+            .chain(self.attributes.iter().map(SchemaAttribute::clone))
+            .map(|attribute| {
+                let mut property = json!({
+                    "description": format!("{} - {}", attribute.name, attribute.description),
+                    "id": attribute.id,
+                    "required": attribute.required,
+                    "type": attribute.r#type.schema_type(),
+                });
+                if let Some(semantic) = semantics.and_then(|s| s.get(&attribute.id)) {
+                    property["semantic"] = json!(semantic);
+                }
+                property
+            })
+            .collect();
         json!({
             "geometry": { "dimensions": 3, "type": self.geometry.geojson_type() },
             "name": format!("{} ({})", archive_name(&self.name), self.geometry.title()),
@@ -545,6 +651,7 @@ fn schema_id(product_id: &str) -> String {
 
 /// The template for `input`, with the data model and the files it names read
 pub fn template(input: &Input, data_model: &DataModel, resources: &Resources) -> Result<Template> {
+    let models = &input.models;
     let mut vectors = vec![];
     for (&geometry, features) in &data_model.features {
         for (fcode, feature) in features {
@@ -553,6 +660,7 @@ pub fn template(input: &Input, data_model: &DataModel, resources: &Resources) ->
                 fcode,
                 feature,
                 &data_model.attributes,
+                models.attribute.as_deref(),
             )?);
         }
     }
@@ -603,7 +711,11 @@ pub fn template(input: &Input, data_model: &DataModel, resources: &Resources) ->
             bail!("Dimension exception {key} names no layer");
         }
     }
-    let models = &input.models;
+    let selects_all =
+        matches!(models.points, Selection::All(_)) || matches!(models.inline, Selection::All(_));
+    if selects_all && models.attribute.is_none() {
+        bail!("models \"all\" needs models.attribute, the attribute features place models by");
+    }
     for fcode in models.points.named().chain(models.inline.named()) {
         if !keys.contains(&format!("{fcode}_point")) {
             bail!("Models {fcode} names no point layer");
@@ -621,17 +733,8 @@ pub fn template(input: &Input, data_model: &DataModel, resources: &Resources) ->
     }
 
     let tileset = &input.tileset;
-    let properties = |kind: &KindTileset, own: Value| {
-        let mut all = tileset.properties.clone();
-        all.extend(kind.properties.clone());
-        if let Value::Object(own) = own {
-            all.extend(own);
-        }
-        all.retain(|_, v| !v.is_null());
-        Value::Object(all)
-    };
-
-    let mut layers = vec![terrain_layer(input, data_model, resources, &properties)?];
+    let data_model_version = data_model.metadata.version.clone();
+    let mut layers = vec![terrain_layer(input, &data_model_version, resources)?];
     for (name, (archive, layer)) in &named {
         let path = input
             .layout
@@ -656,37 +759,27 @@ pub fn template(input: &Input, data_model: &DataModel, resources: &Resources) ->
         } else {
             input.geometric_error.vectors
         };
-        let source_layer = format!("{}/{archive}", layer.group);
-        let common = json!({
-            "name": source_layer,
-            "f_codes": [layer.fcode],
-            "data_model_version": data_model.metadata.version,
-            "refined_tp_version": input.product.refined_tp_version,
-        });
+        let vars: Variables = BTreeMap::from([
+            ("data_model_version", data_model_version.clone()),
+            ("group", layer.group.clone()),
+            ("name", layer.name.clone()),
+            ("layer", archive.clone()),
+            ("fcode", layer.fcode.clone()),
+            ("geometry", layer.geometry.as_str().to_string()),
+            ("geometry_type", layer.geometry.geometry_type(dimension)),
+            ("geometry_plural", layer.geometry.plural().to_string()),
+        ]);
 
-        let mut own = common.clone();
-        own["content_type"] = json!("VECTOR");
-        own["feature_geometry_types"] = json!([layer.geometry.geometry_type(dimension)]);
-        let metadata = json!({
-            "class": "tileset",
-            "properties": properties(&tileset.vectors, own),
-            "extensions": {
-                "MAXAR_content_geojson": { "propertiesSchemaUri": PROPERTIES_SCHEMA_URI }
-            }
-        });
+        let metadata = tileset_metadata(tileset, &tileset.vectors, &vars)
+            .with_context(|| format!("Layer {name}"))?;
         let mut config = layer_config(input, &tileset.vectors, &path, geometric_error, metadata);
-        config.insert(
-            "description".into(),
-            json!(format!(
-                "{}: {} {}",
-                layer.group,
-                layer.name,
-                layer.geometry.plural()
-            )),
-        );
+        if let Some(description) = description(&tileset.vectors, &vars)? {
+            config.insert("description".into(), description);
+        }
+        let semantics = places_models.then_some(&models.semantics);
         config.insert(
             "propertiesSchema".into(),
-            layer.properties_schema(places_models),
+            layer.properties_schema(&input.properties_schema.leading, semantics),
         );
         if places_models && let Some(level) = models.bundle_level {
             config.insert("modelBundleLevel".into(), json!(level));
@@ -697,12 +790,8 @@ pub fn template(input: &Input, data_model: &DataModel, resources: &Resources) ->
         });
 
         if inline(layer) {
-            let mut own = common;
-            own["content_type"] = json!("MESH");
-            let metadata = json!({
-                "class": "tileset",
-                "properties": properties(&tileset.models, own),
-            });
+            let metadata = tileset_metadata(tileset, &tileset.models, &vars)
+                .with_context(|| format!("Models of {name}"))?;
             let mut config = layer_config(
                 input,
                 &tileset.models,
@@ -718,10 +807,9 @@ pub fn template(input: &Input, data_model: &DataModel, resources: &Resources) ->
                 None => json!("inline_owt_referenced_models"),
             };
             config.insert("contentTransforms".into(), json!([transform]));
-            config.insert(
-                "description".into(),
-                json!(format!("{}: {} models", layer.group, layer.name)),
-            );
+            if let Some(description) = description(&tileset.models, &vars)? {
+                config.insert("description".into(), description);
+            }
             let point_suffix = input.layout.suffixes[&Geometry::Point].as_str();
             let model_name = format!(
                 "{}.{}Mdl",
@@ -758,8 +846,6 @@ pub fn template(input: &Input, data_model: &DataModel, resources: &Resources) ->
     Ok(Template {
         id: input.product.id.clone(),
         name: input.product.name.clone(),
-        refined_tp_version: input.product.refined_tp_version.clone(),
-        data_model_version: data_model.metadata.version.clone(),
         tileset_schema: Some(tileset_schema),
         layers,
     })
@@ -803,19 +889,12 @@ fn root_property(kind: &KindTileset) -> Value {
 
 fn terrain_layer(
     input: &Input,
-    data_model: &DataModel,
+    data_model_version: &str,
     resources: &Resources,
-    properties: &dyn Fn(&KindTileset, Value) -> Value,
 ) -> Result<TemplateLayer> {
     let kind = &input.tileset.terrain;
-    let own = json!({
-        "name": "Refined Terrain",
-        "content_type": "MESH",
-        "data_model_version": data_model.metadata.version,
-        "refined_tp_version": input.product.refined_tp_version,
-    });
+    let vars: Variables = BTreeMap::from([("data_model_version", data_model_version.to_string())]);
     let mut config = json!({
-        "description": "Terrain",
         "sourceUriContentTemplate": format!("{SOURCE_ROOT}{}", input.layout.terrain),
         "sourceS2ContentPackageLevel": input.levels.package,
         "sourceS2ContentMinLevel": input.levels.terrain.min,
@@ -825,9 +904,12 @@ fn terrain_layer(
         "tilesetRootProperty": root_property(kind),
         "tilesetExtensionsUsed": kind.extensions_used,
         "tilesetExtensionsRequired": kind.extensions_required,
-        "tilesetMetadata": { "class": "tileset", "properties": properties(kind, own) },
+        "tilesetMetadata": tileset_metadata(&input.tileset, kind, &vars).context("Terrain")?,
         "baseGlobeTerrainUri": BASE_GLOBE_TERRAIN_URI,
     });
+    if let Some(description) = description(kind, &vars)? {
+        config["description"] = description;
+    }
     let rasters = &input.terrain.rasters;
     if let Some(elevation) = &rasters.elevation {
         config["elevationRasterContent"] = json!(elevation);
@@ -874,7 +956,6 @@ mod tests {
         [product]
         id = "refined-ste-8.0"
         name = "Refined STE 3D Terrain Pack 8.0"
-        refined_tp_version = "8.0"
 
         [data_model]
         path = "dm.json"
@@ -908,6 +989,8 @@ mod tests {
         attributes = [{ id = "TERRAIN_TYPE", name = "Terrain type", type = "integer", required = true }]
 
         [models]
+        attribute = "OWT_MDL"
+        semantics = { OWT_MDL = "MODEL_URI", AOO = "MODEL_ROTATION_Z_CW" }
         points = ["AL013"]
         inline = ["AL013"]
         tile_level = { AL013 = 14 }
@@ -919,22 +1002,29 @@ mod tests {
 
         [tileset]
         schema = "schema.json"
-        properties = { schema = "wff/18", wff_version = "1.8" }
+        properties = { schema = "wff/18", wff_version = "1.8", refined_tp_version = "8.0", data_model_version = "{data_model_version}" }
 
         [tileset.terrain]
-        properties = { geometry_model = "BARE_EARTH" }
+        description = "Terrain"
+        properties = { name = "Refined Terrain", content_type = "MESH", geometry_model = "BARE_EARTH" }
         extensions_used = ["3DTILES_content_gltf", "VRICON_class"]
         extensions_required = ["3DTILES_content_gltf"]
         extensions = { VRICON_class = { texture = [{ class = 4352, name = "owt_lulc" }] } }
 
         [tileset.vectors]
-        properties = { geometry_model = "OBJECTS" }
+        description = "{group}: {name} {geometry_plural}"
+        properties = { name = "{group}/{layer}", content_type = "VECTOR", geometry_model = "OBJECTS", f_codes = ["{fcode}"], feature_geometry_types = ["{geometry_type}"] }
+        metadata_extensions = { MAXAR_content_geojson = { propertiesSchemaUri = "{PROPERTIES_SCHEMA_URI}" } }
         extensions_used = ["MAXAR_content_geojson"]
         extensions_required = ["MAXAR_content_geojson"]
         extensions = { MAXAR_content_geojson = { extras = { draftVersion = "0.0.0" } } }
 
         [tileset.models]
-        properties = { geometry_model = "OBJECTS" }
+        description = "{group}: {name} models"
+        properties = { name = "{group}/{layer}", content_type = "MESH", geometry_model = "OBJECTS", f_codes = ["{fcode}"] }
+
+        [properties_schema]
+        leading = [{ id = "F_CODE", name = "Feature Code", description = "The code that defines what the feature is.", type = "string", required = true }]
     "#;
 
     fn data_model() -> DataModel {
@@ -1024,7 +1114,6 @@ mod tests {
                 "UtilityInfrastructure.CableCrv",
             ]
         );
-        assert_eq!(template.data_model_version, "05-18-2026_1_4b0edb70aa");
         assert_eq!(
             template.tileset_schema,
             Some(json!({ "id": "refined_ste_8_0", "classes": { "tileset": {}, "tile": {} } }))
@@ -1265,5 +1354,37 @@ mod tests {
 
         let typo = format!("{INPUT}\n[variants.rvct]\nlevels.terrain.maxx = 13\n");
         assert!(inputs(&typo).is_err());
+    }
+
+    #[test]
+    fn tileset_strings_name_the_layers_variables() {
+        let vars: Variables = BTreeMap::from([
+            ("group", "Population".to_string()),
+            ("layer", "BuildingPnt".to_string()),
+        ]);
+        assert_eq!(
+            fill_str("{group}/{layer}", &vars).unwrap(),
+            "Population/BuildingPnt"
+        );
+        // Capitals are Porter's, and braces that aren't variables stay
+        assert_eq!(
+            fill_str("{PROPERTIES_SCHEMA_URI} {FACE}/{} {not a var}", &vars).unwrap(),
+            "{PROPERTIES_SCHEMA_URI} {FACE}/{} {not a var}"
+        );
+        assert!(fill_str("{groop}", &vars).is_err());
+        assert_eq!(
+            fill(&json!({ "f": ["{layer}"], "n": 1 }), &vars).unwrap(),
+            json!({ "f": ["BuildingPnt"], "n": 1 })
+        );
+
+        // Terrain has no vector layer's variables
+        let terrain_group =
+            INPUT.replace(r#"name = "Refined Terrain""#, r#"name = "{group} Terrain""#);
+        assert!(generate(&terrain_group).is_err());
+        // "all" needs the attribute that features place models by
+        let all_without_attribute = INPUT
+            .replace("attribute = \"OWT_MDL\"\n", "")
+            .replace(r#"points = ["AL013"]"#, r#"points = "all""#);
+        assert!(generate(&all_without_attribute).is_err());
     }
 }

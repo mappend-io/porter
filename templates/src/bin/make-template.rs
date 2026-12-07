@@ -50,7 +50,7 @@ fn generate(
     base: &Path,
     data_model_path: Option<&Path>,
     data_models: &mut BTreeMap<PathBuf, DataModel>,
-) -> Result<Template> {
+) -> Result<(Template, String)> {
     let data_model_path = data_model_path
         .map(Path::to_path_buf)
         .unwrap_or_else(|| resolve(base, &input.data_model.path));
@@ -74,8 +74,10 @@ fn generate(
         class_colors,
         tileset_schema,
     };
-    template(input, &data_models[&data_model_path], &resources)
-        .with_context(|| format!("Generating {}", input.product.id))
+    let data_model = &data_models[&data_model_path];
+    let template = template(input, data_model, &resources)
+        .with_context(|| format!("Generating {}", input.product.id))?;
+    Ok((template, data_model.metadata.version.clone()))
 }
 
 fn main() -> Result<()> {
@@ -93,7 +95,8 @@ fn main() -> Result<()> {
 
     let mut data_models = BTreeMap::new();
     for input in &inputs {
-        let template = generate(input, base, args.data_model.as_deref(), &mut data_models)?;
+        let (template, data_model_version) =
+            generate(input, base, args.data_model.as_deref(), &mut data_models)?;
         let models = template
             .layers
             .iter()
@@ -102,7 +105,7 @@ fn main() -> Result<()> {
         eprintln!(
             "{}: data model {}, terrain, {} vector layers, {} model layers",
             template.id,
-            template.data_model_version,
+            data_model_version,
             template.layers.len() - 1 - models,
             models
         );

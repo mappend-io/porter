@@ -27,11 +27,6 @@ pub struct Template {
     /// What instances name it by, e.g. `refined-ste-8.0`
     pub id: String,
     pub name: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub refined_tp_version: Option<String>,
-    /// The OWT data model the layers come from, as packages'
-    /// `data_model_version` gives it
-    pub data_model_version: String,
     /// The metadata schema of every layer's root tileset
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tileset_schema: Option<serde_json::Value>,

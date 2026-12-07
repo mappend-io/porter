@@ -1,8 +1,6 @@
 {
   "id": "refined-ste-8.0-ngc",
   "name": "Refined STE 3D Terrain Pack 8.0 (NGC)",
-  "refinedTpVersion": "8.0",
-  "dataModelVersion": "05-18-2026_1_4b0edb70aa",
   "tilesetSchema": {
     "classes": {
       "tile": {
