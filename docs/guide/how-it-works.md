@@ -43,6 +43,10 @@ Most use QuickCache, which evicts with a CLOCK-PRO-style policy.
 - **Base globe heights** (moka, up to 300k tiles). The heights of each base
   globe tile, by cell, from the base globe tileset files read for the tiles
   Porter builds. A global base globe down to L7 is about 131k tiles.
+  Porter opens every layer's base globe when it starts, in the background:
+  opening an archive reads its whole index (22MB for the OWT base globe, 919k
+  files: seconds from S3), which would otherwise fall on the first request for
+  a layer's tileset. It logs `Opened base globe <uri> in <n>s`.
 - **Layer definitions** (moka, up to 1024 entries, TTL `LAYER_DEFINITION_TTL`,
   default `5m`). Layer definitions are always read fresh from the source,
   skipping the reader and block caches, so an updated definition takes effect

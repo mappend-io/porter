@@ -192,6 +192,13 @@ async fn main() -> Result<()> {
             get(terrarium_viewer::asset_handler),
         );
 
+    // Opening a base globe reads its whole archive index: do it now, rather
+    // than on the first request for a tileset
+    tokio::spawn({
+        let app_state = app_state.clone();
+        async move { app_state.open_base_globes().await }
+    });
+
     let app = app.with_state(app_state.clone());
 
     let app = match config.cors_origin.as_deref() {

@@ -248,6 +248,41 @@ impl AppState {
         Ok(CellHeights::new(ranges, below, above))
     }
 
+    /// Open every layer's base globe, as heights and raster backfill read
+    /// them, so the first requests don't wait on it: opening an archive reads
+    /// its whole index, 22MB for the OWT base globe, seconds from S3
+    pub async fn open_base_globes(&self) {
+        let layers = match self.get_layer_definitions().await {
+            Ok(layers) => layers,
+            Err(e) => {
+                tracing::warn!("Could not list layers to open their base globes: {e:#}");
+                return;
+            }
+        };
+        let uris: std::collections::BTreeSet<String> = layers
+            .iter()
+            .flat_map(|def| [&def.heights_base_globe_uri, &def.base_globe_terrain_uri])
+            .flatten()
+            .cloned()
+            .collect();
+        futures::future::join_all(uris.into_iter().map(|uri| async move {
+            let started = std::time::Instant::now();
+            // Reads its tileset, through its index
+            match self
+                .base_globe_heights
+                .range(&uri, CellID::from_face(0))
+                .await
+            {
+                Ok(_) => tracing::info!(
+                    "Opened base globe {uri} in {:.1}s",
+                    started.elapsed().as_secs_f64()
+                ),
+                Err(e) => tracing::warn!("Could not open base globe {uri}: {e:#}"),
+            }
+        }))
+        .await;
+    }
+
     /// Every layer under the layer config URI that loads: each layer config,
     /// and each instance's layers. A file or layer that doesn't load
     /// (unreadable, invalid JSON, options this version doesn't support, a
