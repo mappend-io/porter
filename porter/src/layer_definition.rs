@@ -296,6 +296,16 @@ impl LayerDefinition {
         if let Some(schema) = self.tileset_schema.as_ref().filter(not_empty) {
             root_property.other.insert("schema".into(), schema.clone());
         }
+        // The tiles under it name their S2 cells, as packages' do: say so as
+        // packages' tilesets do
+        let extensions = root_property
+            .extensions
+            .get_or_insert_with(|| serde_json::json!({}));
+        if let Some(extensions) = extensions.as_object_mut() {
+            extensions
+                .entry("MAXAR_grid")
+                .or_insert_with(|| serde_json::json!({ "type": "s2" }));
+        }
 
         tiles3d::Tileset {
             asset: Asset::default(),
@@ -313,7 +323,7 @@ impl LayerDefinition {
                 root_property: RootProperty::default(),
             },
             root_property,
-            extensions_used: self.tileset_extensions_used.clone(),
+            extensions_used: self.built_extensions_used(),
             extensions_required: self.tileset_extensions_required.clone(),
         }
     }
@@ -1149,6 +1159,12 @@ mod tests {
         assert!(!json.contains("propertiesSchema"));
         let plain = layer.root_tileset(&CellHeights::default());
         assert!(plain.root_property.other.is_empty());
+        // Its tiles name their cells
+        assert!(plain.extensions_used.contains(&"MAXAR_grid".to_string()));
+        assert_eq!(
+            plain.root_property.extensions.unwrap()["MAXAR_grid"],
+            serde_json::json!({ "type": "s2" })
+        );
 
         layer.tileset_metadata = Some(serde_json::json!({
             "class": "tileset",
