@@ -260,14 +260,14 @@ Each layer's `assetId` is a hash of its id, so it's stable and differs between
 instances; set it in `layers` to keep one a client already uses. Porter logs
 layers that share an asset id at `warn`.
 
-Porter bundles two templates, variants of the Refined STE 3D Terrain Pack 8.0:
-`refined-ste-8.0-ngc` (1.0m leaf data at S2 L12) and `refined-ste-8.0-rvct`
-(0.5m leaf data at S2 L13). Templates are bundled with Porter. A template file in a `templates/` folder
-under the layer config URI, named after its id
+Porter bundles templates for OWT Refined STE 3D Terrain Pack 8.0 datasets:
+`refined-ste-8.0-ngc` (1.0m leaf data at S2 L12), `refined-ste-8.0-owt-o` and
+`refined-ste-8.0-rvct` (0.5m leaf data at S2 L13). A template file in a
+`templates/` folder under the layer config URI, named after its id
 (`templates/refined-ste-8.0-ngc.json`), is used in place of the bundled one.
-Templates are generated from a TOML description of the product and the OWT
-data model with `make-template`; see `templates/README.md` in
-Porter's source.
+The Refined templates are generated from the OWT data model the packs were
+built with by `make-refined-template`; see `templates/README.md` in Porter's
+source.
 
 ## Changing layer definitions
 

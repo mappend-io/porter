@@ -1,35 +1,36 @@
 # Layer templates
 
-A template lists every layer of a product, like a Refined STE 3D Terrain Pack
-8.0, as layer config fragments that an instance (one dataset of the product)
-fills in. See "Templates and instances" in `docs/guide/layer-definitions.md`.
+A template lists every layer of a product as layer config fragments that an
+instance (one dataset of the product) fills in. See "Templates and instances"
+in `docs/guide/layer-definitions.md`. Templates are optional: Porter serves
+plain layer configs as well.
 
-- `bundled/`: the generated templates, compiled into Porter (see
-  `BUNDLED_JSON` in `src/lib.rs`). Generated: don't edit them by hand.
-- `sources/<product>/`: what a product's templates are generated from.
-  `product.toml` describes the product and names the OWT data model it's
-  built from; the other files are ones it refers to. A product with
-  `[variants.<name>]` sections gets a template per variant, `{id}-{name}`,
-  each its section merged over the rest: `refined-ste-8.0` has `ngc` (1.0m
-  leaf data at L12) and `rvct` (0.5m at L13).
+- `src/lib.rs`, `src/instance.rs`: the template format and instances, which
+  Porter reads. Nothing in them is specific to a product.
+- `bundled/`: the templates compiled into Porter (see `BUNDLED_JSON` in
+  `src/lib.rs`). Generated: don't edit them by hand.
+- `src/owt_refined.rs`, `src/bin/make-refined-template.rs`: the generator of
+  templates for OWT Refined terrain packs, and only those. The packs'
+  conventions (archive names, what each layer's tileset says, which layers
+  place models) are written there as code. What varies between datasets is
+  given: the OWT data model they were built with, the terrain's leaf level
+  and leaf texture resolution.
+- `owt_refined/`: data it compiles in: the tileset metadata schema and the
+  land cover colors.
 
-What a product's layers say of themselves (their tilesets' metadata properties
-and extensions, their descriptions) is in `product.toml`'s `[tileset]`
-sections, not the generator: properties like `refined_tp_version` or
-`data_model_version` are set there, and strings can name each layer's
-variables, like `{data_model_version}`, `{group}`, `{layer}` or `{fcode}`
-(listed at the top of `[tileset]`). The generator only knows how to read the
-OWT data model.
+The bundled Refined templates:
 
-To regenerate a template, for example after changing its `product.toml` or
-for a new data model:
+| Template | Terrain leaf | Data model |
+| --- | --- | --- |
+| `refined-ste-8.0-ngc` | S2 L12, 1.0m | Sprint 63 (`05-18-2026_1_4b0edb70aa`) |
+| `refined-ste-8.0-owt-o` | S2 L13, 0.5m | Release 8.0.0 |
+| `refined-ste-8.0-rvct` | S2 L13, 0.5m | Release 8.0.0 |
 
-    cargo run -p templates --bin make-template -- templates/sources/refined-ste-8.0/product.toml \
-        --output-dir templates/bundled
+Regenerate them with `just templates` (or `just template-ngc`, …). The
+Justfile names the data models, which aren't in this repository: it looks in
+dapper's `share/owt/data_model` under your home directory, or in
+`OWT_DATA_MODELS`. Nothing checks that a bundled template is current, so
+regenerate and commit together.
 
-The data model isn't in this repository: `product.toml` names where it is,
-and `--data-model <file>` gives another. Nothing checks that a bundled
-template is current with its sources, so regenerate and commit both together.
-
-To add a template, add its sources, generate it into `bundled/`, and list it in
-`BUNDLED_JSON`.
+To add a template, add a recipe to the Justfile, generate it into `bundled/`,
+and list it in `BUNDLED_JSON`.

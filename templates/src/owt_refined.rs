@@ -1,0 +1,750 @@
+//! Templates for OWT Refined terrain packs (dapper's `vricon_ste_refined`
+//! packages): terrain, a vector layer per feature type in the OWT data model,
+//! navmesh, and model layers for buildings and bridges. The packs' conventions
+//! (how archives are named, what each layer's tileset says, which layers
+//! place models) are written down here as they are, not configured: this is
+//! the one product it's for. What varies between datasets of it is given:
+//! the data model, the terrain's leaf level and texture resolution.
+
+use crate::{
+    BASE_GLOBE_TERRAIN_URI, INSTANCE, PROPERTIES_SCHEMA_URI, SOURCE_ROOT, Template, TemplateLayer,
+};
+use anyhow::{Context, Result, bail};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+/// What varies between templates of Refined packs
+pub struct Options {
+    /// What instances name the template by, e.g. `refined-ste-8.0-ngc`
+    pub id: String,
+    pub name: String,
+    /// The terrain's deepest level: 12 for NGC (1.0m), 13 for RVCT (0.5m)
+    pub terrain_leaf_level: i32,
+    /// The terrain's leaf texture resolution in meters
+    pub leaf_texture_resolution: f64,
+    /// As packs' metadata gives it, e.g. `8.0`
+    pub refined_tp_version: String,
+}
+
+// The packs: a package per S2 L7 cell, terrain from L7, vector content at L12
+const PACKAGE_LEVEL: i32 = 7;
+const TERRAIN_MIN_LEVEL: i32 = 7;
+const VECTOR_LEVEL: i32 = 12;
+const TERRAIN_ARCHIVE: &str = "terrain.3tz";
+
+// Geometric errors at L0 of the tiles Porter builds above the packages
+const TERRAIN_GEOMETRIC_ERROR: f64 = 131072.0;
+const VECTOR_GEOMETRIC_ERROR: f64 = 4096.0;
+/// Model layers, and the points that place models: they load from as far
+const MODEL_GEOMETRIC_ERROR: f64 = 16384.0;
+
+/// Surfaces that aren't draped, as `{fcode}`: building surfaces, inland
+/// waterbodies and tidal water. Other surfaces are 2D; points and curves 3D.
+const SURFACES_3D: [&str; 3] = ["AL013", "BA040", "BH082"];
+
+/// Layers the data model doesn't define: (group, name, F-code)
+const NAVMESH: [(&str, &str, &str); 2] = [
+    ("Navmesh", "Navmesh32m", "NAVMESH_32M"),
+    ("Navmesh", "Navmesh64m", "NAVMESH_64M"),
+];
+
+/// The attribute features place models by
+const MODEL_ATTRIBUTE: &str = "OWT_MDL";
+/// The point layers whose points place models in the packs: buildings,
+/// bridge spans and bridge piers. They're also served as inlined models.
+const MODEL_POINTS: [&str; 3] = ["AL013", "AQ045", "AQ056"];
+/// Inlined models' `tileLevel`, by F-code
+const MODEL_TILE_LEVELS: [(&str, i32); 1] = [("AL013", 14)];
+/// The level of model bundles of the points that place models
+const MODEL_BUNDLE_LEVEL: i32 = 14;
+
+const TILESET_SCHEMA: &str = include_str!("../owt_refined/tileset-schema.json");
+const LULC_COLORS: &str = include_str!("../owt_refined/lulc-colors.toml");
+
+/// The parts of the OWT data model's single JSON file the template needs
+#[derive(Debug, Deserialize)]
+pub struct DataModel {
+    pub metadata: DataModelMetadata,
+    pub features: BTreeMap<Geometry, BTreeMap<String, Feature>>,
+    #[serde(default)]
+    pub attributes: BTreeMap<String, Attribute>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DataModelMetadata {
+    pub version: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Feature {
+    pub group: String,
+    pub name: String,
+    #[serde(default)]
+    pub required_attributes: Vec<String>,
+    #[serde(default)]
+    pub optional_attributes: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Attribute {
+    pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    pub r#type: AttributeType,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AttributeType {
+    Enum,
+    Integer,
+    Real,
+    String,
+}
+
+impl AttributeType {
+    /// The type properties schemas give: coded values are integers
+    fn schema_type(self) -> &'static str {
+        match self {
+            AttributeType::Enum | AttributeType::Integer => "Integer",
+            AttributeType::Real => "Float",
+            AttributeType::String => "String",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Geometry {
+    Point,
+    Curve,
+    Surface,
+}
+
+impl Geometry {
+    fn as_str(self) -> &'static str {
+        match self {
+            Geometry::Point => "point",
+            Geometry::Curve => "curve",
+            Geometry::Surface => "surface",
+        }
+    }
+
+    /// Its archives' suffix
+    fn suffix(self) -> &'static str {
+        match self {
+            Geometry::Point => "Pnt",
+            Geometry::Curve => "Crv",
+            Geometry::Surface => "Srf",
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            Geometry::Point => "Point",
+            Geometry::Curve => "Curve",
+            Geometry::Surface => "Surface",
+        }
+    }
+
+    fn plural(self) -> &'static str {
+        match self {
+            Geometry::Point => "points",
+            Geometry::Curve => "curves",
+            Geometry::Surface => "surfaces",
+        }
+    }
+
+    /// The geometry type packs' tileset metadata gives: 2D for draped
+    fn geometry_type(self, fcode: &str) -> String {
+        match self {
+            Geometry::Point => "MultiPoint".to_string(),
+            Geometry::Curve => "MultiCurve".to_string(),
+            Geometry::Surface if SURFACES_3D.contains(&fcode) => "MultiSurface".to_string(),
+            Geometry::Surface => "MultiSurface2d".to_string(),
+        }
+    }
+
+    /// The GeoJSON geometry type, as properties schemas give it
+    fn geojson_type(self) -> &'static str {
+        match self {
+            Geometry::Point => "MultiPoint",
+            Geometry::Curve => "MultiLineString",
+            Geometry::Surface => "MultiPolygon",
+        }
+    }
+}
+
+/// A feature name as packs' archives name it: what's in parentheses dropped,
+/// the words joined as they are. "Cable (Power Transmission Line)" is
+/// `Cable`, "Aeronautical Aid to Navigation" is `AeronauticalAidtoNavigation`.
+pub fn archive_name(name: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0;
+    for c in name.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = (depth - 1).max(0),
+            c if depth == 0 && c.is_ascii_alphanumeric() => out.push(c),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// A feature attribute, as properties schemas list it
+struct SchemaAttribute {
+    id: String,
+    name: String,
+    description: String,
+    r#type: AttributeType,
+    required: bool,
+}
+
+/// One vector layer
+struct VectorLayer {
+    group: String,
+    name: String,
+    fcode: String,
+    geometry: Geometry,
+    attributes: Vec<SchemaAttribute>,
+}
+
+impl VectorLayer {
+    fn key(&self) -> String {
+        format!("{}_{}", self.fcode, self.geometry.as_str())
+    }
+
+    /// Its archive's name, like `BuildingPnt`
+    fn archive(&self) -> String {
+        format!("{}{}", archive_name(&self.name), self.geometry.suffix())
+    }
+
+    /// Its name in an instance, like `Population.BuildingPnt`
+    fn layer_name(&self) -> String {
+        format!("{}.{}", self.group, self.archive())
+    }
+
+    /// Its points place models
+    fn places_models(&self) -> bool {
+        self.geometry == Geometry::Point && MODEL_POINTS.contains(&self.fcode.as_str())
+    }
+
+    fn from_data_model(
+        geometry: Geometry,
+        fcode: &str,
+        feature: &Feature,
+        attributes: &BTreeMap<String, Attribute>,
+    ) -> Result<Self> {
+        let required = feature.required_attributes.iter().map(|id| (id, true));
+        let optional = feature.optional_attributes.iter().map(|id| (id, false));
+        let attributes = required
+            .chain(optional)
+            .map(|(id, required)| {
+                let attribute = attributes
+                    .get(id)
+                    .with_context(|| format!("{fcode}_{}: no attribute {id}", geometry.as_str()))?;
+                Ok(SchemaAttribute {
+                    id: id.clone(),
+                    name: attribute.name.clone(),
+                    description: attribute.description.clone().unwrap_or_default(),
+                    r#type: attribute.r#type,
+                    required,
+                })
+            })
+            .collect::<Result<_>>()?;
+        Ok(VectorLayer {
+            group: feature.group.clone(),
+            name: feature.name.clone(),
+            fcode: fcode.to_string(),
+            geometry,
+            attributes,
+        })
+    }
+
+    fn navmesh((group, name, fcode): (&str, &str, &str)) -> Self {
+        VectorLayer {
+            group: group.to_string(),
+            name: name.to_string(),
+            fcode: fcode.to_string(),
+            geometry: Geometry::Surface,
+            attributes: vec![SchemaAttribute {
+                id: "TERRAIN_TYPE".to_string(),
+                name: "Terrain type".to_string(),
+                description: String::new(),
+                r#type: AttributeType::Integer,
+                required: true,
+            }],
+        }
+    }
+
+    /// Its features' properties schema, as packs hold them at
+    /// `extensions/MAXAR_content_geojson/properties/{fcode}_{geometry}.schema.json`:
+    /// F_CODE, then the required and optional attributes in the data model's
+    /// order; where points place models, their model and its rotation marked
+    fn properties_schema(&self) -> Value {
+        let f_code = SchemaAttribute {
+            id: "F_CODE".to_string(),
+            name: "Feature Code".to_string(),
+            description: "The code that defines what the feature is.".to_string(),
+            r#type: AttributeType::String,
+            required: true,
+        };
+        let properties: Vec<Value> = std::iter::once(&f_code)
+            .chain(&self.attributes)
+            .map(|attribute| {
+                let mut property = json!({
+                    "description": format!("{} - {}", attribute.name, attribute.description),
+                    "id": attribute.id,
+                    "required": attribute.required,
+                    "type": attribute.r#type.schema_type(),
+                });
+                let semantic = match attribute.id.as_str() {
+                    MODEL_ATTRIBUTE if self.places_models() => Some("MODEL_URI"),
+                    "AOO" if self.places_models() => Some("MODEL_ROTATION_Z_CW"),
+                    _ => None,
+                };
+                if let Some(semantic) = semantic {
+                    property["semantic"] = json!(semantic);
+                }
+                property
+            })
+            .collect();
+        json!({
+            "geometry": { "dimensions": 3, "type": self.geometry.geojson_type() },
+            "name": format!("{} ({})", archive_name(&self.name), self.geometry.title()),
+            "properties": properties,
+            "semantic": self.key(),
+        })
+    }
+}
+
+/// The template of Refined packs built with `data_model`
+pub fn template(options: &Options, data_model: &DataModel) -> Result<Template> {
+    if !(TERRAIN_MIN_LEVEL..=30).contains(&options.terrain_leaf_level) {
+        bail!(
+            "The terrain leaf level must be between {TERRAIN_MIN_LEVEL} and 30, not {}",
+            options.terrain_leaf_level
+        );
+    }
+    let mut vectors = BTreeMap::new();
+    let all = data_model
+        .features
+        .iter()
+        .flat_map(|(&geometry, features)| {
+            features.iter().map(move |(fcode, feature)| {
+                VectorLayer::from_data_model(geometry, fcode, feature, &data_model.attributes)
+            })
+        });
+    for layer in all.chain(NAVMESH.into_iter().map(|n| Ok(VectorLayer::navmesh(n)))) {
+        let layer = layer?;
+        if let Some(other) = vectors.insert(layer.layer_name(), layer) {
+            bail!("Two layers would be named {}", other.layer_name());
+        }
+    }
+    for fcode in MODEL_POINTS {
+        if !vectors
+            .values()
+            .any(|l| l.fcode == fcode && l.places_models())
+        {
+            bail!("The data model has no {fcode} points, which place models");
+        }
+    }
+
+    let common = |options: &Options| {
+        json!({
+            "data_model_version": data_model.metadata.version,
+            "refined_tp_version": options.refined_tp_version,
+            "schema": "wff/18",
+            "wff_version": "1.8",
+        })
+    };
+    let mut layers = vec![terrain_layer(options, common(options))];
+    for (name, layer) in &vectors {
+        let path = format!(
+            "vectors/{}/{}{}.3tz",
+            layer.group,
+            archive_name(&layer.name),
+            layer.geometry.suffix()
+        );
+        let source_layer = format!("{}/{}", layer.group, layer.archive());
+
+        let mut properties = common(options);
+        properties["name"] = json!(source_layer);
+        properties["content_type"] = json!("VECTOR");
+        properties["geometry_model"] = json!("OBJECTS");
+        properties["f_codes"] = json!([layer.fcode]);
+        properties["feature_geometry_types"] = json!([layer.geometry.geometry_type(&layer.fcode)]);
+        let metadata = json!({
+            "class": "tileset",
+            "properties": properties,
+            "extensions": {
+                "MAXAR_content_geojson": { "propertiesSchemaUri": PROPERTIES_SCHEMA_URI }
+            }
+        });
+        let geometric_error = if layer.places_models() {
+            MODEL_GEOMETRIC_ERROR
+        } else {
+            VECTOR_GEOMETRIC_ERROR
+        };
+        let mut config = vector_config(&path, geometric_error, metadata);
+        config["tilesetRootProperty"] = json!({
+            "extensions": { "MAXAR_content_geojson": { "extras": { "draftVersion": "0.0.0" } } }
+        });
+        config["tilesetExtensionsUsed"] = json!(["MAXAR_content_geojson"]);
+        config["tilesetExtensionsRequired"] = json!(["MAXAR_content_geojson"]);
+        config["description"] = json!(format!(
+            "{}: {} {}",
+            layer.group,
+            layer.name,
+            layer.geometry.plural()
+        ));
+        config["propertiesSchema"] = layer.properties_schema();
+        if layer.places_models() {
+            config["modelBundleLevel"] = json!(MODEL_BUNDLE_LEVEL);
+        }
+        layers.push(template_layer(name.clone(), config));
+
+        // Its models, inlined: one glTF per tile
+        if layer.places_models() {
+            let mut properties = common(options);
+            properties["name"] = json!(source_layer);
+            properties["content_type"] = json!("MESH");
+            properties["geometry_model"] = json!("OBJECTS");
+            properties["f_codes"] = json!([layer.fcode]);
+            let metadata = json!({ "class": "tileset", "properties": properties });
+            let mut config = vector_config(&path, MODEL_GEOMETRIC_ERROR, metadata);
+            config["sourceS2ContentExtension"] = json!("glb");
+            let tile_level = MODEL_TILE_LEVELS
+                .iter()
+                .find(|(fcode, _)| *fcode == layer.fcode);
+            config["contentTransforms"] = json!([match tile_level {
+                Some((_, level)) => {
+                    json!({ "name": "inline_owt_referenced_models", "tileLevel": level })
+                }
+                None => json!("inline_owt_referenced_models"),
+            }]);
+            config["description"] = json!(format!("{}: {} models", layer.group, layer.name));
+            let model_name = format!("{}.{}Mdl", layer.group, archive_name(&layer.name));
+            layers.push(template_layer(model_name, config));
+        }
+    }
+
+    let mut tileset_schema: Value =
+        serde_json::from_str(TILESET_SCHEMA).context("The tileset schema doesn't parse")?;
+    tileset_schema["id"] = json!(schema_id(&options.id));
+
+    Ok(Template {
+        id: options.id.clone(),
+        name: options.name.clone(),
+        tileset_schema: Some(tileset_schema),
+        layers,
+    })
+}
+
+fn template_layer(name: String, config: Value) -> TemplateLayer {
+    let Value::Object(config) = config else {
+        unreachable!("A layer config is an object")
+    };
+    TemplateLayer { name, config }
+}
+
+/// What every vector and model layer's config has
+fn vector_config(path: &str, geometric_error: f64, metadata: Value) -> Value {
+    json!({
+        "sourceUriContentTemplate": format!("{SOURCE_ROOT}{path}"),
+        "sourceS2ContentPackageLevel": PACKAGE_LEVEL,
+        "sourceS2ContentMinLevel": VECTOR_LEVEL,
+        "sourceS2ContentMaxLevel": VECTOR_LEVEL,
+        "sourceS2ContentExtension": "geojson",
+        "rootGeometricError": geometric_error,
+        "tilesetRootProperty": {},
+        "tilesetExtensionsUsed": [],
+        "tilesetExtensionsRequired": [],
+        "tilesetMetadata": metadata,
+        "heightsLayer": format!("{INSTANCE}.terrain"),
+    })
+}
+
+fn terrain_layer(options: &Options, mut properties: Value) -> TemplateLayer {
+    properties["name"] = json!("Refined Terrain");
+    properties["content_type"] = json!("MESH");
+    properties["capture_platform"] = json!("SATELLITE");
+    properties["capture_sensor"] = json!("ELECTRO_OPTICAL");
+    properties["geometry_model"] = json!("BARE_EARTH");
+    properties["texture_features"] = json!(["owt_lulc"]);
+    properties["max_leaf_texture_resolution"] = json!(options.leaf_texture_resolution);
+    properties["min_leaf_texture_resolution"] = json!(options.leaf_texture_resolution);
+    let colors: BTreeMap<String, String> =
+        toml::from_str(LULC_COLORS).expect("The lulc colors parse");
+    let colors: BTreeMap<u8, String> = colors
+        .into_iter()
+        .map(|(id, color)| (id.parse().expect("A class is 0-255"), color))
+        .collect();
+    let config = json!({
+        "description": "Terrain",
+        "sourceUriContentTemplate": format!("{SOURCE_ROOT}{TERRAIN_ARCHIVE}"),
+        "sourceS2ContentPackageLevel": PACKAGE_LEVEL,
+        "sourceS2ContentMinLevel": TERRAIN_MIN_LEVEL,
+        "sourceS2ContentMaxLevel": options.terrain_leaf_level,
+        "sourceS2ContentExtension": "glb",
+        "rootGeometricError": TERRAIN_GEOMETRIC_ERROR,
+        "tilesetRootProperty": { "extensions": {
+            "3DTILES_content_gltf": {
+                "extensionsRequired": ["KHR_texture_transform"],
+                "extensionsUsed": ["EXT_mesh_features", "EXT_structural_metadata",
+                    "KHR_materials_unlit", "KHR_texture_transform", "MAXAR_image_ortho"],
+                "extras": { "draftVersion": "0.0.0" },
+            },
+            "VRICON_class": { "texture": [{ "class": 4352, "name": "owt_lulc" }] },
+        }},
+        "tilesetExtensionsUsed": ["3DTILES_content_gltf", "VRICON_class"],
+        "tilesetExtensionsRequired": ["3DTILES_content_gltf"],
+        "tilesetMetadata": { "class": "tileset", "properties": properties },
+        "baseGlobeTerrainUri": BASE_GLOBE_TERRAIN_URI,
+        "elevationRasterContent": "dtm/{FACE}/{LEVEL}/{COL}/{ROW}.tif",
+        "imageryRasterContent": "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg",
+        "classRasters": {
+            "lulc": { "content": "lulc/{FACE}/{LEVEL}/{COL}/{ROW}.png", "colors": colors }
+        },
+    });
+    template_layer("terrain".to_string(), config)
+}
+
+/// The schema id of a template: its id as an identifier
+fn schema_id(id: &str) -> String {
+    let id: String = id
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    if id.starts_with(|c: char| c.is_ascii_digit()) {
+        format!("_{id}")
+    } else {
+        id
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Map;
+
+    fn data_model() -> DataModel {
+        serde_json::from_value(json!({
+            "metadata": { "version": "05-18-2026_1_4b0edb70aa" },
+            "features": {
+                "point": {
+                    "AL013": { "group": "Population", "name": "Building",
+                               "required_attributes": ["UFI", "HGT"], "optional_attributes": ["OWT_MDL", "AOO"] },
+                    "AQ045": { "group": "TransportationGround", "name": "Bridge Span",
+                               "optional_attributes": ["OWT_MDL"] },
+                    "AQ056": { "group": "TransportationGround", "name": "Bridge Pier",
+                               "optional_attributes": ["OWT_MDL"] },
+                    "GC035": { "group": "Aeronautic", "name": "Aeronautical Aid to Navigation" },
+                    "AL241": { "group": "Structure", "name": "Tower", "optional_attributes": ["OWT_MDL"] }
+                },
+                "curve": {
+                    "AT005": { "group": "UtilityInfrastructure", "name": "Cable (Power Transmission Line)",
+                               "optional_attributes": ["OWT_MDL"] }
+                },
+                "surface": {
+                    "AL013": { "group": "Population", "name": "Building" },
+                    "EC015": { "group": "Vegetation", "name": "Forest" }
+                }
+            },
+            "attributes": {
+                "UFI": { "name": "Unique Entity Identifier", "description": "A unique identifier.", "type": "string" },
+                "HGT": { "name": "Height Above Surface Level", "description": "The height.", "type": "real" },
+                "OWT_MDL": { "name": "Model", "description": "The model.", "type": "string" },
+                "AOO": { "name": "Angle of Orientation", "description": "The angle.", "type": "real" }
+            }
+        }))
+        .unwrap()
+    }
+
+    fn ngc() -> Options {
+        Options {
+            id: "refined-ste-8.0-ngc".to_string(),
+            name: "Refined STE 3D Terrain Pack 8.0 (NGC)".to_string(),
+            terrain_leaf_level: 12,
+            leaf_texture_resolution: 1.0,
+            refined_tp_version: "8.0".to_string(),
+        }
+    }
+
+    fn layer<'a>(template: &'a Template, name: &str) -> &'a Map<String, Value> {
+        &template
+            .layers
+            .iter()
+            .find(|l| l.name == name)
+            .unwrap_or_else(|| panic!("no layer {name}"))
+            .config
+    }
+
+    #[test]
+    fn archive_names_drop_parentheses_and_join_words_as_they_are() {
+        assert_eq!(archive_name("Cable (Power Transmission Line)"), "Cable");
+        assert_eq!(
+            archive_name("Aeronautical Aid to Navigation"),
+            "AeronauticalAidtoNavigation"
+        );
+        assert_eq!(
+            archive_name("Inland Waterbody (e.g. Lake, Reservoir)"),
+            "InlandWaterbody"
+        );
+        assert_eq!(
+            archive_name("Non-Building Structure"),
+            "NonBuildingStructure"
+        );
+    }
+
+    #[test]
+    fn layers_are_terrain_the_data_models_navmesh_and_models() {
+        let template = template(&ngc(), &data_model()).unwrap();
+        let names: Vec<_> = template.layers.iter().map(|l| l.name.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "terrain",
+                "Aeronautic.AeronauticalAidtoNavigationPnt",
+                "Navmesh.Navmesh32mSrf",
+                "Navmesh.Navmesh64mSrf",
+                "Population.BuildingPnt",
+                "Population.BuildingMdl",
+                "Population.BuildingSrf",
+                "Structure.TowerPnt",
+                "TransportationGround.BridgePierPnt",
+                "TransportationGround.BridgePierMdl",
+                "TransportationGround.BridgeSpanPnt",
+                "TransportationGround.BridgeSpanMdl",
+                "UtilityInfrastructure.CableCrv",
+                "Vegetation.ForestSrf",
+            ]
+        );
+        assert_eq!(
+            template.tileset_schema.unwrap()["id"],
+            "refined_ste_8_0_ngc"
+        );
+    }
+
+    #[test]
+    fn terrain_has_the_leaf_level_and_resolution_given() {
+        let mut rvct = ngc();
+        rvct.terrain_leaf_level = 13;
+        rvct.leaf_texture_resolution = 0.5;
+        let template = template(&rvct, &data_model()).unwrap();
+        let terrain = layer(&template, "terrain");
+        assert_eq!(terrain["sourceS2ContentMaxLevel"], 13);
+        let properties = &terrain["tilesetMetadata"]["properties"];
+        assert_eq!(properties["max_leaf_texture_resolution"], 0.5);
+        assert_eq!(properties["data_model_version"], "05-18-2026_1_4b0edb70aa");
+        assert_eq!(terrain["classRasters"]["lulc"]["colors"]["80"], "#0064c8");
+
+        let mut bad = ngc();
+        bad.terrain_leaf_level = 6;
+        assert!(super::template(&bad, &data_model()).is_err());
+    }
+
+    #[test]
+    fn vector_layers_are_as_the_packs_hold_them() {
+        let template = template(&ngc(), &data_model()).unwrap();
+        let forest = layer(&template, "Vegetation.ForestSrf");
+        assert_eq!(
+            forest["sourceUriContentTemplate"],
+            "{SOURCE_ROOT}vectors/Vegetation/ForestSrf.3tz"
+        );
+        assert_eq!(forest["rootGeometricError"], 4096.0);
+        assert_eq!(forest["heightsLayer"], "{INSTANCE}.terrain");
+        assert_eq!(forest["description"], "Vegetation: Forest surfaces");
+        let properties = &forest["tilesetMetadata"]["properties"];
+        assert_eq!(properties["name"], "Vegetation/ForestSrf");
+        assert_eq!(
+            properties["feature_geometry_types"],
+            json!(["MultiSurface2d"])
+        );
+        assert!(!forest.contains_key("modelBundleLevel"));
+        // Building surfaces aren't draped
+        let surfaces = layer(&template, "Population.BuildingSrf");
+        assert_eq!(
+            surfaces["tilesetMetadata"]["properties"]["feature_geometry_types"],
+            json!(["MultiSurface"])
+        );
+        // Points that place models load from as far as models, and serve bundles
+        let buildings = layer(&template, "Population.BuildingPnt");
+        assert_eq!(buildings["rootGeometricError"], 16384.0);
+        assert_eq!(buildings["modelBundleLevel"], 14);
+        // Other points with OWT_MDL don't
+        let towers = layer(&template, "Structure.TowerPnt");
+        assert_eq!(towers["rootGeometricError"], 4096.0);
+    }
+
+    #[test]
+    fn properties_schemas_come_from_the_data_models_attributes() {
+        let template = template(&ngc(), &data_model()).unwrap();
+        assert_eq!(
+            layer(&template, "Population.BuildingPnt")["propertiesSchema"],
+            json!({
+                "geometry": { "dimensions": 3, "type": "MultiPoint" },
+                "name": "Building (Point)",
+                "properties": [
+                    { "description": "Feature Code - The code that defines what the feature is.",
+                      "id": "F_CODE", "required": true, "type": "String" },
+                    { "description": "Unique Entity Identifier - A unique identifier.",
+                      "id": "UFI", "required": true, "type": "String" },
+                    { "description": "Height Above Surface Level - The height.",
+                      "id": "HGT", "required": true, "type": "Float" },
+                    { "description": "Model - The model.",
+                      "id": "OWT_MDL", "required": false, "type": "String", "semantic": "MODEL_URI" },
+                    { "description": "Angle of Orientation - The angle.",
+                      "id": "AOO", "required": false, "type": "Float", "semantic": "MODEL_ROTATION_Z_CW" },
+                ],
+                "semantic": "AL013_point",
+            })
+        );
+        let towers = &layer(&template, "Structure.TowerPnt")["propertiesSchema"];
+        assert!(towers["properties"][1].get("semantic").is_none());
+        let navmesh = &layer(&template, "Navmesh.Navmesh64mSrf")["propertiesSchema"];
+        assert_eq!(navmesh["name"], "Navmesh64m (Surface)");
+        assert_eq!(
+            navmesh["properties"][1],
+            json!({ "description": "Terrain type - ", "id": "TERRAIN_TYPE",
+                    "required": true, "type": "Integer" })
+        );
+    }
+
+    #[test]
+    fn model_layers_inline_the_points_models() {
+        let template = template(&ngc(), &data_model()).unwrap();
+        let models = layer(&template, "Population.BuildingMdl");
+        assert_eq!(
+            models["sourceUriContentTemplate"],
+            "{SOURCE_ROOT}vectors/Population/BuildingPnt.3tz"
+        );
+        assert_eq!(models["sourceS2ContentExtension"], "glb");
+        assert_eq!(
+            models["contentTransforms"],
+            json!([{ "name": "inline_owt_referenced_models", "tileLevel": 14 }])
+        );
+        assert_eq!(
+            layer(&template, "TransportationGround.BridgeSpanMdl")["contentTransforms"],
+            json!(["inline_owt_referenced_models"])
+        );
+        assert_eq!(
+            models["tilesetMetadata"]["properties"]["content_type"],
+            "MESH"
+        );
+        assert!(!models.contains_key("propertiesSchema"));
+    }
+
+    #[test]
+    fn a_data_model_without_the_model_points_is_an_error() {
+        let mut data_model = data_model();
+        data_model
+            .features
+            .get_mut(&Geometry::Point)
+            .unwrap()
+            .remove("AQ056");
+        assert!(template(&ngc(), &data_model).is_err());
+    }
+}

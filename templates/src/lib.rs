@@ -3,8 +3,8 @@
 //! product) fills in. `make-template` generates them from a TOML description
 //! of the product and the OWT data model.
 
-pub mod generate;
 pub mod instance;
+pub mod owt_refined;
 
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
@@ -51,6 +51,7 @@ pub struct TemplateLayer {
 /// The templates bundled with Porter, as `make-template` generated them
 const BUNDLED_JSON: &[&str] = &[
     include_str!("../bundled/refined-ste-8.0-ngc.json"),
+    include_str!("../bundled/refined-ste-8.0-owt-o.json"),
     include_str!("../bundled/refined-ste-8.0-rvct.json"),
 ];
 
@@ -75,7 +76,11 @@ mod tests {
         let ids: Vec<_> = BUNDLED.iter().map(|t| t.id.as_str()).collect();
         let unique: std::collections::BTreeSet<_> = ids.iter().collect();
         assert_eq!(ids.len(), unique.len());
-        for id in ["refined-ste-8.0-ngc", "refined-ste-8.0-rvct"] {
+        for id in [
+            "refined-ste-8.0-ngc",
+            "refined-ste-8.0-owt-o",
+            "refined-ste-8.0-rvct",
+        ] {
             assert_eq!(bundled(id).unwrap().layers[0].name, "terrain");
         }
         assert!(bundled("no-such-template").is_none());
