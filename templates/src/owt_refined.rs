@@ -49,10 +49,15 @@ const NAVMESH: [(&str, &str, &str); 2] = [
     ("Navmesh", "Navmesh64m", "NAVMESH_64M"),
 ];
 
-/// The attribute features place models by
+/// The attribute features place models by. dapper marks it, and the models'
+/// rotation, in the properties schema of a layer whose package has models: in
+/// practice, point layers. A template is for every package, so every point
+/// layer whose features can carry it gets them.
 const MODEL_ATTRIBUTE: &str = "OWT_MDL";
-/// The point layers whose points place models in the packs: buildings,
-/// bridge spans and bridge piers. They're also served as inlined models.
+/// The point layers whose models Porter serves as models too: inlined (`Mdl`
+/// layers), bundled per cell, and loaded from as far as models are. Buildings,
+/// bridge spans and bridge piers, mostly a model each; trees and walls, a few
+/// models placed many times, are read by their points.
 const MODEL_POINTS: [&str; 3] = ["AL013", "AQ045", "AQ056"];
 /// Inlined models' `tileLevel`, by F-code
 const MODEL_TILE_LEVELS: [(&str, i32); 1] = [("AL013", 14)];
@@ -212,6 +217,17 @@ struct VectorLayer {
 }
 
 impl VectorLayer {
+    /// Its features can carry the model attribute
+    fn has_model_attribute(&self) -> bool {
+        self.attributes.iter().any(|a| a.id == MODEL_ATTRIBUTE)
+    }
+
+    /// Its properties schema marks the model and its rotation: points whose
+    /// features can place models
+    fn marks_models(&self) -> bool {
+        self.geometry == Geometry::Point && self.has_model_attribute()
+    }
+
     fn key(&self) -> String {
         format!("{}_{}", self.fcode, self.geometry.as_str())
     }
@@ -226,7 +242,7 @@ impl VectorLayer {
         format!("{}.{}", self.group, self.archive())
     }
 
-    /// Its points place models
+    /// Porter serves its points' models as models too (see `MODEL_POINTS`)
     fn places_models(&self) -> bool {
         self.geometry == Geometry::Point && MODEL_POINTS.contains(&self.fcode.as_str())
     }
@@ -301,8 +317,8 @@ impl VectorLayer {
                     "type": attribute.r#type.schema_type(),
                 });
                 let semantic = match attribute.id.as_str() {
-                    MODEL_ATTRIBUTE if self.places_models() => Some("MODEL_URI"),
-                    "AOO" if self.places_models() => Some("MODEL_ROTATION_Z_CW"),
+                    MODEL_ATTRIBUTE if self.marks_models() => Some("MODEL_URI"),
+                    "AOO" if self.marks_models() => Some("MODEL_ROTATION_Z_CW"),
                     _ => None,
                 };
                 if let Some(semantic) = semantic {
@@ -703,7 +719,12 @@ mod tests {
             })
         );
         let towers = &layer(&template, "Structure.TowerPnt")["propertiesSchema"];
-        assert!(towers["properties"][1].get("semantic").is_none());
+        // Every point layer that can place models marks them, as dapper marks
+        // a package's layer that has models; curves don't
+        assert_eq!(towers["properties"][1]["id"], "OWT_MDL");
+        assert_eq!(towers["properties"][1]["semantic"], "MODEL_URI");
+        let cables = &layer(&template, "UtilityInfrastructure.CableCrv")["propertiesSchema"];
+        assert!(cables["properties"][1].get("semantic").is_none());
         let navmesh = &layer(&template, "Navmesh.Navmesh64mSrf")["propertiesSchema"];
         assert_eq!(navmesh["name"], "Navmesh64m (Surface)");
         assert_eq!(

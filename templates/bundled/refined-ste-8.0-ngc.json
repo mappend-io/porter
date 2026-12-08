@@ -390,7 +390,7 @@
             "capture_platform": "SATELLITE",
             "capture_sensor": "ELECTRO_OPTICAL",
             "content_type": "MESH",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "geometry_model": "BARE_EARTH",
             "max_leaf_texture_resolution": 1.0,
             "min_leaf_texture_resolution": 1.0,
@@ -478,6 +478,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -496,7 +497,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Light Visibility - The type of specific visibilities of a light based on the light\"s intensity and ease of recognition.",
@@ -534,7 +542,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB013"
             ],
@@ -617,6 +625,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -624,6 +633,19 @@
               "id": "OWT_LI",
               "required": false,
               "type": "String"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Runway Identifier - The identification of a runway.  The value is formatted in a string",
@@ -661,7 +683,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GA065"
             ],
@@ -770,7 +792,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT004"
             ],
@@ -838,10 +860,30 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
               "description": "Aviation Location Identifier - An identifier of an aviation location.  The format and values of the identifier are specified by an aviation location identifier value set.",
               "id": "OWT_LI",
               "required": false,
               "type": "String"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Runway Identifier - The identification of a runway.  The value is formatted in a string",
@@ -879,7 +921,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GC035"
             ],
@@ -988,7 +1030,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB015"
             ],
@@ -1053,6 +1095,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -1071,7 +1114,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -1109,7 +1159,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB030"
             ],
@@ -1224,7 +1274,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB030"
             ],
@@ -1286,6 +1336,13 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
               "description": "Airfield Use - The primary use(s) of an airfield. A coded domain type whose specified values individually denote an airfield use.",
               "id": "APT",
               "required": false,
@@ -1322,6 +1379,19 @@
               "type": "String"
             },
             {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -1351,7 +1421,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB005"
             ],
@@ -1484,7 +1554,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB005"
             ],
@@ -1725,7 +1795,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB055"
             ],
@@ -1972,7 +2042,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB055"
             ],
@@ -2075,7 +2145,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB045"
             ],
@@ -2196,7 +2266,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB075"
             ],
@@ -2317,7 +2387,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "GB075"
             ],
@@ -2400,6 +2470,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -2413,6 +2484,19 @@
               "id": "LZN",
               "required": false,
               "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -2444,7 +2528,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AC020"
             ],
@@ -2577,7 +2661,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AC020"
             ],
@@ -2654,13 +2738,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Roof Shape - The configuration(s) and/or appearance(s) of a roof.",
@@ -2698,7 +2790,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AM020"
             ],
@@ -2775,6 +2867,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -2788,6 +2881,19 @@
               "id": "LZN",
               "required": false,
               "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -2819,7 +2925,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AF080"
             ],
@@ -2896,13 +3002,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Physical Product - The principal product(s) resulting from a production, mining, or agricultural activity.",
@@ -2952,7 +3066,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AJ050"
             ],
@@ -3091,7 +3205,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AJ050"
             ],
@@ -3188,7 +3302,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "FA000"
             ],
@@ -3291,7 +3405,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "FA000"
             ],
@@ -3388,7 +3502,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "FA002"
             ],
@@ -3491,7 +3605,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "FA002"
             ],
@@ -3600,7 +3714,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL030"
             ],
@@ -3697,7 +3811,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "ZD030"
             ],
@@ -3768,13 +3882,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Structure Shape - The geometric form, appearance, and/or configuration of the feature as a whole.",
@@ -3818,7 +3940,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL130"
             ],
@@ -3933,7 +4055,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AK120"
             ],
@@ -4010,6 +4132,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -4029,6 +4152,19 @@
               "id": "LZN",
               "required": false,
               "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -4066,7 +4202,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL036"
             ],
@@ -4205,7 +4341,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL036"
             ],
@@ -4320,7 +4456,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL010"
             ],
@@ -4429,7 +4565,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AG040"
             ],
@@ -4509,6 +4645,26 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -4538,7 +4694,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BC020"
             ],
@@ -4635,7 +4791,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH010"
             ],
@@ -4732,7 +4888,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BA050"
             ],
@@ -4797,7 +4953,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -4835,7 +5005,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BI010"
             ],
@@ -4944,7 +5114,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BI020"
             ],
@@ -5053,7 +5223,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH030"
             ],
@@ -5150,7 +5320,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BJ030"
             ],
@@ -5259,7 +5429,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH082"
             ],
@@ -5380,7 +5550,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH140"
             ],
@@ -5507,7 +5677,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH140"
             ],
@@ -5604,7 +5774,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH155"
             ],
@@ -5707,7 +5877,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BA040"
             ],
@@ -5775,8 +5945,28 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
               "description": "Crane Type - The type of a crane based on its design and/or method of operation.",
               "id": "CRA",
+              "required": false,
+              "type": "Integer"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
               "required": false,
               "type": "Integer"
             },
@@ -5810,7 +6000,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AF040"
             ],
@@ -5901,7 +6091,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AB000"
             ],
@@ -5998,7 +6188,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AB000"
             ],
@@ -6113,7 +6303,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AC040"
             ],
@@ -6216,7 +6406,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AA052"
             ],
@@ -6299,6 +6489,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -6311,7 +6502,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -6343,7 +6541,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AA040"
             ],
@@ -6452,7 +6650,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH040"
             ],
@@ -6532,6 +6730,26 @@
               "type": "Integer"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -6561,7 +6779,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AA054"
             ],
@@ -6676,7 +6894,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT013"
             ],
@@ -6773,7 +6991,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT012"
             ],
@@ -6846,7 +7064,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT009"
             ],
@@ -6919,7 +7137,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT010"
             ],
@@ -6992,7 +7210,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT011"
             ],
@@ -7095,7 +7313,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT000"
             ],
@@ -7222,7 +7440,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "DA010"
             ],
@@ -7325,7 +7543,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL060"
             ],
@@ -7399,6 +7617,26 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -7428,7 +7666,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL060"
             ],
@@ -7484,10 +7722,22 @@
               "type": "String"
             },
             {
+              "description": "Height Above Surface Level - The vertical distance measured from the lowest point of the base of the feature at ground or water level (downhill/downstream side) to the tallest point of the feature.",
+              "id": "HGT",
+              "required": true,
+              "type": "Float"
+            },
+            {
               "description": "Source Of The Feature Data - The source of the data.",
               "id": "OWT_SRC",
               "required": true,
               "type": "String"
+            },
+            {
+              "description": "Thickness - The distance between the two opposite surfaces of an object, usually the distance of smallest measure.",
+              "id": "THI",
+              "required": true,
+              "type": "Float"
             },
             {
               "description": "Unique Entity Identifier - The globally unique and persistent identifier of an entity (for example: feature or event) instance as specified by a Uniform Resource Name (URN) in accordance with the Internet Engineering Task Force (IETF) RFC2396 and RFC2141.   [Description] It is based on the Uniform Resource Identifier (URI), a compact string of characters for identifying an abstract or physical resource. The term \"Uniform Resource Name\" (URN) refers to the subset of URI that are required to remain globally unique and persistent even when the resource ceases to exist or becomes unavailable. The URN is drawn from one of a set of defined namespaces, each of which has its own set name structure and assignment procedures.   [DatatypeSpecification] A structured text value specifying a unique entity (for example: feature or event) identifier.   [EncodingSpecification] Structured in accordance with IETF RFC2396 and RFC2141; the namespace is managed by the NGA National Center for Geospatial Intelligence Standards (NCGIS).",
@@ -7525,7 +7775,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AH025"
             ],
@@ -7581,10 +7831,22 @@
               "type": "String"
             },
             {
+              "description": "Height Above Surface Level - The vertical distance measured from the lowest point of the base of the feature at ground or water level (downhill/downstream side) to the tallest point of the feature.",
+              "id": "HGT",
+              "required": true,
+              "type": "Float"
+            },
+            {
               "description": "Source Of The Feature Data - The source of the data.",
               "id": "OWT_SRC",
               "required": true,
               "type": "String"
+            },
+            {
+              "description": "Thickness - The distance between the two opposite surfaces of an object, usually the distance of smallest measure.",
+              "id": "THI",
+              "required": true,
+              "type": "Float"
             },
             {
               "description": "Unique Entity Identifier - The globally unique and persistent identifier of an entity (for example: feature or event) instance as specified by a Uniform Resource Name (URN) in accordance with the Internet Engineering Task Force (IETF) RFC2396 and RFC2141.   [Description] It is based on the Uniform Resource Identifier (URI), a compact string of characters for identifying an abstract or physical resource. The term \"Uniform Resource Name\" (URN) refers to the subset of URI that are required to remain globally unique and persistent even when the resource ceases to exist or becomes unavailable. The URN is drawn from one of a set of defined namespaces, each of which has its own set name structure and assignment procedures.   [DatatypeSpecification] A structured text value specifying a unique entity (for example: feature or event) identifier.   [EncodingSpecification] Structured in accordance with IETF RFC2396 and RFC2141; the namespace is managed by the NGA National Center for Geospatial Intelligence Standards (NCGIS).",
@@ -7596,13 +7858,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -7634,7 +7904,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AH025"
             ],
@@ -7690,10 +7960,22 @@
               "type": "String"
             },
             {
+              "description": "Height Above Surface Level - The vertical distance measured from the lowest point of the base of the feature at ground or water level (downhill/downstream side) to the tallest point of the feature.",
+              "id": "HGT",
+              "required": true,
+              "type": "Float"
+            },
+            {
               "description": "Source Of The Feature Data - The source of the data.",
               "id": "OWT_SRC",
               "required": true,
               "type": "String"
+            },
+            {
+              "description": "Thickness - The distance between the two opposite surfaces of an object, usually the distance of smallest measure.",
+              "id": "THI",
+              "required": true,
+              "type": "Float"
             },
             {
               "description": "Unique Entity Identifier - The globally unique and persistent identifier of an entity (for example: feature or event) instance as specified by a Uniform Resource Name (URN) in accordance with the Internet Engineering Task Force (IETF) RFC2396 and RFC2141.   [Description] It is based on the Uniform Resource Identifier (URI), a compact string of characters for identifying an abstract or physical resource. The term \"Uniform Resource Name\" (URN) refers to the subset of URI that are required to remain globally unique and persistent even when the resource ceases to exist or becomes unavailable. The URN is drawn from one of a set of defined namespaces, each of which has its own set name structure and assignment procedures.   [DatatypeSpecification] A structured text value specifying a unique entity (for example: feature or event) identifier.   [EncodingSpecification] Structured in accordance with IETF RFC2396 and RFC2141; the namespace is managed by the NGA National Center for Geospatial Intelligence Standards (NCGIS).",
@@ -7749,7 +8031,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AH025"
             ],
@@ -7858,7 +8140,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "FA015"
             ],
@@ -7917,6 +8199,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -7941,7 +8224,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Source Of The Feature Data - The source of the data.",
@@ -7979,7 +8269,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT001"
             ],
@@ -8094,7 +8384,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "SU001"
             ],
@@ -8215,7 +8505,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "SU001"
             ],
@@ -8318,7 +8608,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL120"
             ],
@@ -8395,13 +8685,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -8433,7 +8731,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AM060"
             ],
@@ -8501,6 +8799,26 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Source Of The Feature Data - The source of the data.",
               "id": "OWT_SRC",
               "required": false,
@@ -8536,7 +8854,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT003"
             ],
@@ -8610,10 +8928,30 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
               "description": "Height Above Surface Level - The vertical distance measured from the lowest point of the base of the feature at ground or water level (downhill/downstream side) to the tallest point of the feature.",
               "id": "HGT",
               "required": false,
               "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -8645,7 +8983,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AH060"
             ],
@@ -8718,7 +9056,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "NAVMESH_32M"
             ],
@@ -8791,7 +9129,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "NAVMESH_64M"
             ],
@@ -8859,6 +9197,26 @@
               "type": "Integer"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -8888,7 +9246,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "DB029"
             ],
@@ -8997,7 +9355,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "DB090"
             ],
@@ -9094,7 +9452,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH150"
             ],
@@ -9191,7 +9549,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "DB170"
             ],
@@ -9316,6 +9674,12 @@
               "type": "String"
             },
             {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Number Of Floors - The total number of rooms within a building.",
               "id": "OWT_NOF",
               "required": false,
@@ -9375,7 +9739,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL013"
             ],
@@ -9423,7 +9787,7 @@
           "class": "tileset",
           "properties": {
             "content_type": "MESH",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL013"
             ],
@@ -9587,7 +9951,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL013"
             ],
@@ -9696,7 +10060,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT005"
             ],
@@ -9758,10 +10122,30 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
               "description": "Length - The dimension of a feature taken along its primary alignment of use and generally in the horizontal plane.",
               "id": "LZN",
               "required": false,
               "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -9793,7 +10177,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BB080"
             ],
@@ -9870,11 +10254,25 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Facility Operational Status - The status of operation of a man-made structure, as a whole.   [Description] Includes actual operations, operational capability, and planned or proposed man-made structures.   [DatatypeSpecification] A coded domain type whose specified values individually denote a facility operational status.",
               "id": "COS",
+              "required": false,
+              "type": "Integer"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
               "required": false,
               "type": "Integer"
             },
@@ -9920,7 +10318,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BB009"
             ],
@@ -10053,7 +10451,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BB009"
             ],
@@ -10156,7 +10554,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BB081"
             ],
@@ -10259,7 +10657,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BD100"
             ],
@@ -10380,7 +10778,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AK020"
             ],
@@ -10451,6 +10849,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -10464,6 +10863,19 @@
               "id": "LZN",
               "required": false,
               "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Width - The dimension of a feature taken perpendicular to its primary alignment of use and generally in the horizontal plane.",
@@ -10501,7 +10913,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AK020"
             ],
@@ -10628,7 +11040,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AK020"
             ],
@@ -10731,7 +11143,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AK100"
             ],
@@ -10834,7 +11246,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AK110"
             ],
@@ -10905,13 +11317,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -10943,7 +11363,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AK160"
             ],
@@ -11058,7 +11478,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AK160"
             ],
@@ -11167,7 +11587,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AK170"
             ],
@@ -11270,7 +11690,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL020"
             ],
@@ -11379,7 +11799,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL020"
             ],
@@ -11488,7 +11908,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AM010"
             ],
@@ -11565,13 +11985,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Physical Product - The principal product(s) resulting from a production, mining, or agricultural activity.",
@@ -11621,7 +12049,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AM070"
             ],
@@ -11760,7 +12188,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AM070"
             ],
@@ -11837,6 +12265,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -11849,7 +12278,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Vertical Obstruction Identifier - A unique identification code that identifies a feature that is a vertical obstruction to low-level flight",
@@ -11887,7 +12323,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AM080"
             ],
@@ -11997,6 +12433,12 @@
               "type": "String"
             },
             {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Vertical Construction Material - The type(s) of material that compose the load-bearing structure and/or exterior facing of a vertical construction (for example: a building or non-building structure",
               "id": "VCM",
               "required": false,
@@ -12038,7 +12480,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL375"
             ],
@@ -12127,6 +12569,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -12151,7 +12594,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Roof Shape - The configuration(s) and/or appearance(s) of a roof.",
@@ -12201,7 +12651,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ060"
             ],
@@ -12370,7 +12820,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ060"
             ],
@@ -12444,6 +12894,26 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -12473,7 +12943,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AG050"
             ],
@@ -12582,7 +13052,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL070"
             ],
@@ -12653,13 +13123,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -12691,7 +13169,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL070"
             ],
@@ -12759,6 +13237,26 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -12788,7 +13286,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL073"
             ],
@@ -12859,13 +13357,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Pylon Information : Tower Shape - The general shape and/or structure of a tower.   [DatatypeSpecification] A coded domain type whose specified values individually denote a tower shape.",
@@ -12915,7 +13421,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL110"
             ],
@@ -13010,6 +13516,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -13028,7 +13535,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Vertical Obstruction Identifier - A unique identification code that identifies a feature that is a vertical obstruction to low-level flight",
@@ -13072,7 +13586,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BC050"
             ],
@@ -13235,7 +13749,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BC050"
             ],
@@ -13306,6 +13820,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -13336,7 +13851,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Vertical Obstruction Identifier - A unique identification code that identifies a feature that is a vertical obstruction to low-level flight",
@@ -13392,7 +13914,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL014"
             ],
@@ -13555,7 +14077,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL014"
             ],
@@ -13626,6 +14148,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -13638,7 +14161,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Pylon Information : Pylon Configuration - The configuration of a pylon or pole.   [DatatypeSpecification] A coded domain type whose specified values individually denote a pylon configuration.",
@@ -13706,7 +14236,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL241"
             ],
@@ -13863,7 +14393,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL241"
             ],
@@ -13984,7 +14514,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL260"
             ],
@@ -14055,13 +14585,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -14093,7 +14631,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL260"
             ],
@@ -14226,7 +14764,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ040"
             ],
@@ -14303,6 +14841,12 @@
               "type": "String"
             },
             {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -14332,7 +14876,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ056"
             ],
@@ -14377,7 +14921,7 @@
           "class": "tileset",
           "properties": {
             "content_type": "MESH",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ056"
             ],
@@ -14452,6 +14996,26 @@
               "type": "Float"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Transportation System Type - The type of a transportation system based on the type(s) of vehicles employed and/or the nature(s) of the objects transported.",
               "id": "TRS",
               "required": false,
@@ -14493,7 +15057,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ040"
             ],
@@ -14570,6 +15134,12 @@
               "type": "String"
             },
             {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -14599,7 +15169,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ045"
             ],
@@ -14644,7 +15214,7 @@
           "class": "tileset",
           "properties": {
             "content_type": "MESH",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ045"
             ],
@@ -14698,13 +15268,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -14736,7 +15314,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT007"
             ],
@@ -14869,7 +15447,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AT041"
             ],
@@ -15044,7 +15622,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AP010"
             ],
@@ -15165,7 +15743,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AP040"
             ],
@@ -15245,8 +15823,28 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
               "description": "Structural Material Type - The primary type(s) of material composing a feature, exclusive of the surface.",
               "id": "MCC",
+              "required": false,
+              "type": "Integer"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
               "required": false,
               "type": "Integer"
             },
@@ -15280,7 +15878,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AP040"
             ],
@@ -15437,7 +16035,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AN065"
             ],
@@ -15511,8 +16109,28 @@
               "type": "Float"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
               "description": "Contained Within Tunnel - The object is at least partially located within, or passes through, a tunnel.",
               "id": "CWT",
+              "required": false,
+              "type": "Integer"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
               "required": false,
               "type": "Integer"
             },
@@ -15582,7 +16200,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AN065"
             ],
@@ -15751,7 +16369,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AN010"
             ],
@@ -15908,7 +16526,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AN050"
             ],
@@ -16011,7 +16629,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AN060"
             ],
@@ -16120,7 +16738,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AN060"
             ],
@@ -16367,7 +16985,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AP030"
             ],
@@ -16500,7 +17118,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ035"
             ],
@@ -16565,6 +17183,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -16577,7 +17196,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Source Of The Feature Data - The source of the data.",
@@ -16621,7 +17247,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT002"
             ],
@@ -16689,8 +17315,28 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
               "description": "Structural Material Type - The primary type(s) of material composing a feature, exclusive of the surface.",
               "id": "MCC",
+              "required": false,
+              "type": "Integer"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
               "required": false,
               "type": "Integer"
             },
@@ -16730,7 +17376,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ162"
             ],
@@ -16798,6 +17444,26 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -16827,7 +17493,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ160"
             ],
@@ -16990,7 +17656,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AP050"
             ],
@@ -17055,6 +17721,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -17073,7 +17740,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Transportation System Type - The type of a transportation system based on the type(s) of vehicles employed and/or the nature(s) of the objects transported.",
@@ -17117,7 +17791,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ068"
             ],
@@ -17182,13 +17856,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Transportation System Type - The type of a transportation system based on the type(s) of vehicles employed and/or the nature(s) of the objects transported.",
@@ -17226,7 +17908,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ095"
             ],
@@ -17291,13 +17973,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Transportation System Type - The type of a transportation system based on the type(s) of vehicles employed and/or the nature(s) of the objects transported.",
@@ -17335,7 +18025,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "OT008"
             ],
@@ -17450,7 +18140,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AP041"
             ],
@@ -17539,13 +18229,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -17577,7 +18275,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AP041"
             ],
@@ -17680,7 +18378,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ140"
             ],
@@ -17783,7 +18481,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BI030"
             ],
@@ -17874,7 +18572,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "FC165"
             ],
@@ -17971,7 +18669,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "FC165"
             ],
@@ -18080,7 +18778,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH020"
             ],
@@ -18195,7 +18893,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH020"
             ],
@@ -18287,18 +18985,6 @@
               "type": "Integer"
             },
             {
-              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
-              "id": "AOO",
-              "required": false,
-              "type": "Float"
-            },
-            {
-              "description": "Model Name - The name of the placed model",
-              "id": "OWT_MDL",
-              "required": false,
-              "type": "String"
-            },
-            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -18328,7 +19014,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AT005"
             ],
@@ -18337,6 +19023,147 @@
             ],
             "geometry_model": "OBJECTS",
             "name": "UtilityInfrastructure/CableCrv",
+            "refined_tp_version": "8.0",
+            "schema": "wff/18",
+            "wff_version": "1.8"
+          }
+        },
+        "tilesetRootProperty": {
+          "extensions": {
+            "MAXAR_content_geojson": {
+              "extras": {
+                "draftVersion": "0.0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "UtilityInfrastructure.CablePnt",
+      "config": {
+        "description": "UtilityInfrastructure: Cable (Power Transmission Line) points",
+        "heightsLayer": "{INSTANCE}.terrain",
+        "propertiesSchema": {
+          "geometry": {
+            "dimensions": 3,
+            "type": "MultiPoint"
+          },
+          "name": "Cable (Point)",
+          "properties": [
+            {
+              "description": "Feature Code - The code that defines what the feature is.",
+              "id": "F_CODE",
+              "required": true,
+              "type": "String"
+            },
+            {
+              "description": "Cable Type - The type of a cable based on its use.",
+              "id": "CAB",
+              "required": true,
+              "type": "Integer"
+            },
+            {
+              "description": "Feature Unique Identifier - When a feature is represented with multiple instances (for example instances with different geometry, different scale, or simply different attribute vectors) even though it is the same thing, this unique identifier will be the same regardless of the different representations of the thing.  [Description] It is common in large complex data sets to collect the same thing multiple times due to requirements for different security restrictions or geometry requirements for the feature. This unique identifier allows one to find all of the alternative representations of the same thing within the data set.",
+              "id": "FUFI",
+              "required": true,
+              "type": "String"
+            },
+            {
+              "description": "Height Above Surface Level - The vertical distance measured from the lowest point of the base of the feature at ground or water level (downhill/downstream side) to the tallest point of the feature.",
+              "id": "HGT",
+              "required": true,
+              "type": "Float"
+            },
+            {
+              "description": "Source Of The Feature Data - The source of the data.",
+              "id": "OWT_SRC",
+              "required": true,
+              "type": "String"
+            },
+            {
+              "description": "Cable Suspended Shape - The shape assumed by a cable suspended by a series of pylons.",
+              "id": "TST",
+              "required": true,
+              "type": "Integer"
+            },
+            {
+              "description": "Unique Entity Identifier - The globally unique and persistent identifier of an entity (for example: feature or event) instance as specified by a Uniform Resource Name (URN) in accordance with the Internet Engineering Task Force (IETF) RFC2396 and RFC2141.   [Description] It is based on the Uniform Resource Identifier (URI), a compact string of characters for identifying an abstract or physical resource. The term \"Uniform Resource Name\" (URN) refers to the subset of URI that are required to remain globally unique and persistent even when the resource ceases to exist or becomes unavailable. The URN is drawn from one of a set of defined namespaces, each of which has its own set name structure and assignment procedures.   [DatatypeSpecification] A structured text value specifying a unique entity (for example: feature or event) identifier.   [EncodingSpecification] Structured in accordance with IETF RFC2396 and RFC2141; the namespace is managed by the NGA National Center for Geospatial Intelligence Standards (NCGIS).",
+              "id": "UFI",
+              "required": true,
+              "type": "String"
+            },
+            {
+              "description": "Pylon Information : Pylon Configuration - The configuration of a pylon or pole.   [DatatypeSpecification] A coded domain type whose specified values individually denote a pylon configuration.",
+              "id": "ZI032_PYC",
+              "required": true,
+              "type": "Integer"
+            },
+            {
+              "description": "Pylon Information : Pylon Material - The primary type of material composing a pylon.   [Description] The basis for \"primary\" may be, for example, compositional dominance or structural organization.   [DatatypeSpecification] A coded domain type whose specified values individually denote a pylon material.",
+              "id": "ZI032_PYM",
+              "required": true,
+              "type": "Integer"
+            },
+            {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
+              "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
+              "id": "ZI005_FNA",
+              "required": false,
+              "type": "String"
+            }
+          ],
+          "semantic": "AT005_point"
+        },
+        "rootGeometricError": 4096.0,
+        "sourceS2ContentExtension": "geojson",
+        "sourceS2ContentMaxLevel": 12,
+        "sourceS2ContentMinLevel": 12,
+        "sourceS2ContentPackageLevel": 7,
+        "sourceUriContentTemplate": "{SOURCE_ROOT}vectors/UtilityInfrastructure/CablePnt.3tz",
+        "tilesetExtensionsRequired": [
+          "MAXAR_content_geojson"
+        ],
+        "tilesetExtensionsUsed": [
+          "MAXAR_content_geojson"
+        ],
+        "tilesetMetadata": {
+          "class": "tileset",
+          "extensions": {
+            "MAXAR_content_geojson": {
+              "propertiesSchemaUri": "{PROPERTIES_SCHEMA_URI}"
+            }
+          },
+          "properties": {
+            "content_type": "VECTOR",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
+            "f_codes": [
+              "AT005"
+            ],
+            "feature_geometry_types": [
+              "MultiPoint"
+            ],
+            "geometry_model": "OBJECTS",
+            "name": "UtilityInfrastructure/CablePnt",
             "refined_tp_version": "8.0",
             "schema": "wff/18",
             "wff_version": "1.8"
@@ -18405,6 +19232,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -18423,7 +19251,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Width - The dimension of a feature taken perpendicular to its primary alignment of use and generally in the horizontal plane.",
@@ -18461,7 +19296,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AF030"
             ],
@@ -18594,7 +19429,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AF030"
             ],
@@ -18671,13 +19506,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -18709,7 +19552,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AT010"
             ],
@@ -18824,7 +19667,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AD010"
             ],
@@ -18892,6 +19735,26 @@
               "type": "Integer"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -18921,7 +19784,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AL017"
             ],
@@ -19048,7 +19911,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ113"
             ],
@@ -19128,6 +19991,26 @@
               "type": "Integer"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -19157,7 +20040,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AD030"
             ],
@@ -19272,7 +20155,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AD030"
             ],
@@ -19387,7 +20270,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AQ116"
             ],
@@ -19476,13 +20359,21 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
@@ -19520,7 +20411,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AT042"
             ],
@@ -19582,6 +20473,26 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -19611,7 +20522,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AC507"
             ],
@@ -19708,7 +20619,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AC507"
             ],
@@ -19817,7 +20728,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AG030"
             ],
@@ -19894,6 +20805,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -19906,7 +20818,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Vertical Obstruction Identifier - A unique identification code that identifies a feature that is a vertical obstruction to low-level flight",
@@ -19944,7 +20863,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AF010"
             ],
@@ -20083,7 +21002,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AD025"
             ],
@@ -20145,6 +21064,26 @@
               "type": "String"
             },
             {
+              "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
+              "id": "AOO",
+              "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
+              "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
               "description": "Full Name - A complete name that is used to designate the entity as that designation would normally be written by the originating culture on a map or chart.  It is generally considered to consist of a specific part, a generic part, and any articles or prepositions. The order of the parts may vary with the generic part appearing at the beginning, middle or end.   [DatatypeSpecification] A text domain value that may contain lexical characters and is unconstrained in length.",
               "id": "ZI005_FNA",
               "required": false,
@@ -20174,7 +21113,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH220"
             ],
@@ -20271,7 +21210,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "BH220"
             ],
@@ -20342,6 +21281,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -20354,7 +21294,14 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
+              "semantic": "MODEL_URI",
               "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Pylon Information : Tower Shape - The general shape and/or structure of a tower.   [DatatypeSpecification] A coded domain type whose specified values individually denote a tower shape.",
@@ -20398,7 +21345,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "AJ051"
             ],
@@ -20501,7 +21448,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "EA010"
             ],
@@ -20652,7 +21599,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "EC015"
             ],
@@ -20761,7 +21708,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "EA020"
             ],
@@ -20844,6 +21791,7 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
+              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -20875,6 +21823,31 @@
               "id": "DMT",
               "required": false,
               "type": "Float"
+            },
+            {
+              "description": "Model Name - The name of the placed model",
+              "id": "OWT_MDL",
+              "required": false,
+              "semantic": "MODEL_URI",
+              "type": "String"
+            },
+            {
+              "description": "Model Priority - Explicit priority for internal use in feature/model deconfliction",
+              "id": "OWT_MDL_PRIORITY",
+              "required": false,
+              "type": "Integer"
+            },
+            {
+              "description": "Tree Color - The apparent colouration of a tree (as viewed from directly above) as a hex-encoded sRGB triplet (0xrrggbb).",
+              "id": "OWT_TC",
+              "required": false,
+              "type": "String"
+            },
+            {
+              "description": "Tree Environment Type - Tree Environment Type, an indication of surrounding tree density",
+              "id": "OWT_TET",
+              "required": false,
+              "type": "Integer"
             },
             {
               "description": "Stem Diameter Lower Value - The average diameter of the tree trunks in an area, measured at a height of approximately 1.5 metres or 4.5 feet on the high side (if on a hillside) above the surface of the ground.  Commonly referred to as the \"diameter at breast height\" (dbh). For trees up to 2 metres high, the stem diameter is measured at the mid-point between the ground and the stem tip.   [DatatypeSpecification] A real-interval domain value that is restricted to be non-negative.",
@@ -20942,7 +21915,7 @@
           },
           "properties": {
             "content_type": "VECTOR",
-            "data_model_version": "05-18-2026_1_4b0edb70aa",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "f_codes": [
               "EC005"
             ],
