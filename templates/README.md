@@ -12,7 +12,8 @@ plain layer configs as well.
 - `src/owt_refined.rs`, `src/bin/make-refined-template.rs`: the generator of
   templates for OWT Refined terrain packs, and only those. The packs'
   conventions (archive names, what each layer's tileset says, which layers
-  place models) are written there as code. What varies between datasets is
+  place models, leaving out the data model's internal features) are written
+  there as code. What varies between datasets is
   given: the OWT data model they were built with, the terrain's leaf level,
   leaf texture resolution and imagery format.
 - `owt_refined/`: data it compiles in: the tileset metadata schema and the

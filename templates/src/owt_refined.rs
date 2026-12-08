@@ -153,6 +153,16 @@ pub struct Feature {
     pub required_attributes: Vec<String>,
     #[serde(default)]
     pub optional_attributes: Vec<String>,
+    #[serde(default)]
+    pub extras: FeatureExtras,
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct FeatureExtras {
+    /// For the producer's own use, like model deconfliction: not in packs
+    /// that are released
+    #[serde(default)]
+    pub internal_feature: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -413,9 +423,12 @@ pub fn template(options: &Options, data_model: &DataModel) -> Result<Template> {
         .features
         .iter()
         .flat_map(|(&geometry, features)| {
-            features.iter().map(move |(fcode, feature)| {
-                VectorLayer::from_data_model(geometry, fcode, feature, &data_model.attributes)
-            })
+            features
+                .iter()
+                .filter(|(_, feature)| !feature.extras.internal_feature)
+                .map(move |(fcode, feature)| {
+                    VectorLayer::from_data_model(geometry, fcode, feature, &data_model.attributes)
+                })
         });
     for layer in all.chain(NAVMESH.into_iter().map(|n| Ok(VectorLayer::navmesh(n)))) {
         let layer = layer?;
@@ -650,7 +663,10 @@ mod tests {
                 },
                 "surface": {
                     "AL013": { "group": "Population", "name": "Building" },
-                    "EC015": { "group": "Vegetation", "name": "Forest" }
+                    "EC015": { "group": "Vegetation", "name": "Forest" },
+                    // Internal: not a layer
+                    "OT012": { "group": "Information", "name": "Building Function",
+                               "extras": { "internal_feature": true } }
                 }
             },
             "attributes": {
