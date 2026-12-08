@@ -537,11 +537,15 @@ try {
         if (ogcEndpoint) {
             const opt = document.createElement("option");
             opt.value = layer.id;
-            opt.dataset.uri = ogcEndpoint.uri;
+            // Same origin as the page, whatever host it was opened on: the
+            // listed URI is built from --base-url, and the CSP allows only
+            // this origin
+            const uri = new URL(ogcEndpoint.uri, globalThis.location.href).pathname;
+            opt.dataset.uri = uri;
             opt.textContent = layer.description || layer.id;
             if (layer.id === currentFeatureLayer) {
                 opt.selected = true;
-                currentFeatureUrl = ogcEndpoint.uri;
+                currentFeatureUrl = uri;
             }
             select.appendChild(opt);
         }
