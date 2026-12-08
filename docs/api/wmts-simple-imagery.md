@@ -10,4 +10,5 @@ GET /wmts/{layer_id}/{z}/{x}/{y}.jpg
 
 `200 OK` · `image/jpeg`
 
-The response body is a JPEG-encoded image.
+The response body is a JPEG-encoded image, whatever the format of the source
+imagery: JPEG, WebP or PNG.

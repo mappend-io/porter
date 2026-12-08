@@ -12,6 +12,7 @@ pub use utils::*;
 
 mod classes;
 mod geo;
+mod imagery_decode;
 mod pixel_st;
 mod source_cache;
 mod utils;
@@ -581,7 +582,8 @@ pub fn encode_wmts_simple_imagery_to_jpg(raster: &ImageryRasterWmtsSimple) -> By
     buf.into_inner().freeze()
 }
 
-pub async fn read_content_raster_s2_from_jpg(
+/// An imagery source: JPEG, WebP or PNG, with its `.aux.xml` sidecar
+pub async fn read_content_raster_s2_imagery(
     resource_loader: resource_io::ResourceLoader,
     raster_template_uri: &str,
     s2_package_level: i32,
@@ -595,7 +597,7 @@ pub async fn read_content_raster_s2_from_jpg(
 
     tracing::trace!("Loading token: {}", token.to_token());
 
-    let jpg_resolved_uri = resolve_elevation_raster_uri_tokens(
+    let image_resolved_uri = resolve_elevation_raster_uri_tokens(
         raster_template_uri,
         &package_token,
         face,
@@ -603,13 +605,13 @@ pub async fn read_content_raster_s2_from_jpg(
         col,
         row,
     );
-    let jpg_uri = UriAbsoluteStr::new(&jpg_resolved_uri)?;
-    let jpg_bytes = resource_loader
-        .read_async(jpg_uri)
+    let image_uri = UriAbsoluteStr::new(&image_resolved_uri)?;
+    let image_bytes = resource_loader
+        .read_async(image_uri)
         .await
-        .with_context(|| format!("Could not read {jpg_uri}"))?;
+        .with_context(|| format!("Could not read {image_uri}"))?;
 
-    let sidecar_uri = format!("{jpg_resolved_uri}.aux.xml");
+    let sidecar_uri = format!("{image_resolved_uri}.aux.xml");
     let sidecar_uri_abs = UriAbsoluteStr::new(&sidecar_uri)?;
     let sidecar_bytes = resource_loader
         .read_async(sidecar_uri_abs)
@@ -622,26 +624,14 @@ pub async fn read_content_raster_s2_from_jpg(
     let gt = parse_pam_geotransform(sidecar_str)
         .with_context(|| format!("Could not parse tif sidecar at {sidecar_uri}"))?;
 
-    // Decode the jpg on the blocking pool, it's the bulk of an imagery tile's work
+    // Decode on the blocking pool, it's the bulk of an imagery tile's work
     spawn_blocking(move || {
-        use zune_core::bytestream::ZCursor;
-        use zune_jpeg::JpegDecoder;
-        let cursor = ZCursor::new(&jpg_bytes);
-        let mut decoder = JpegDecoder::new(cursor);
-        let pixels = decoder.decode()?;
-        let info = decoder.info().context("No JPEG info after decode")?;
-
-        let width = info.width;
-        let height = info.height;
-
-        // Reinterpret the RGB bytes in place, copying only if they can't be
-        let data: Vec<glam::U8Vec3> =
-            bytemuck::allocation::try_cast_vec(pixels).unwrap_or_else(|(_, pixels)| {
-                pixels
-                    .chunks_exact(3)
-                    .map(|rgb| glam::u8vec3(rgb[0], rgb[1], rgb[2]))
-                    .collect()
-            });
+        let imagery_decode::RgbImage {
+            width,
+            height,
+            data,
+        } = imagery_decode::decode_imagery(&image_bytes)
+            .with_context(|| format!("Could not decode {image_resolved_uri}"))?;
 
         let pixel_level_f = -(gt.pixel_width.log2());
         let pixel_level = pixel_level_f.round() as i32;

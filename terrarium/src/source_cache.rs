@@ -1,4 +1,4 @@
-//! Decoded raster sources. A source raster (a 2048x2048 JPEG or PNG) overlaps
+//! Decoded raster sources. A source raster (a 2048x2048 image) overlaps
 //! many output tiles, so it is decoded once and shared, bounded by its pixel
 //! bytes. Concurrent tiles that need the same source wait for one decode
 //! rather than each decoding it. Missing sources are remembered too: every
@@ -6,8 +6,8 @@
 
 use crate::{
     ClassRasterS2, ElevationRasterS2, ImageryRasterS2, face_level_col_row_from_cell_id,
-    read_content_raster_s2_from_class_png, read_content_raster_s2_from_jpg,
-    read_content_raster_s2_from_lerc_zstd_tif, read_content_raster_s2_from_terrarium_rgb_png,
+    read_content_raster_s2_from_class_png, read_content_raster_s2_from_lerc_zstd_tif,
+    read_content_raster_s2_from_terrarium_rgb_png, read_content_raster_s2_imagery,
     resolve_elevation_raster_uri_tokens,
 };
 use anyhow::{Result, anyhow, bail};
@@ -54,7 +54,7 @@ impl RasterSourceCache {
         Self { cache }
     }
 
-    /// The JPEG imagery source for `token`, if it exists
+    /// The imagery source for `token`, if it exists
     pub async fn imagery(
         &self,
         resource_loader: ResourceLoader,
@@ -64,7 +64,7 @@ impl RasterSourceCache {
     ) -> Result<Option<Arc<ImageryRasterS2>>> {
         let decoded = self
             .get(template, package_level, token, || async {
-                read_content_raster_s2_from_jpg(resource_loader, template, package_level, token)
+                read_content_raster_s2_imagery(resource_loader, template, package_level, token)
                     .await
                     .map(|raster| Decoded::Imagery(Arc::new(raster)))
             })

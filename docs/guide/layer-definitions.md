@@ -81,10 +81,16 @@ locate source content. To accomplish this, several key elements are necessary:
   rasters within the content, if present. If defined, a Mapzen Terrarium
   endpoint will be exposed. The tokens `{FACE}`, `{LEVEL}`, `{COL}` and `{ROW}`
   will be substituted. Example: `dtm/{FACE}/{LEVEL}/{COL}/{ROW}.tif`.
-- `imageryRasterContent`: Path to JPG rasters within the content, if present. If
+- `imageryRasterContent`: Path to imagery rasters within the content, if present:
+  JPEG, WebP or PNG, each with an `.aux.xml` sidecar. If
   defined, a WMTS Simple endpoint will be exposed. The tokens `{FACE}`, `{LEVEL}`, `{COL}` and
   `{ROW}` will be substituted. Example:
-  `imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg`.
+  `imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg`. Above the package level, the
+  imagery comes from the base globe, at the same path.
+- `baseGlobeImageryRasterContent`: Path to the base globe's imagery rasters,
+  where it stores them differently from the content: OWT-O packages' imagery
+  is `imagery/{FACE}/{LEVEL}/{COL}/{ROW}.webp`, and the base globe's `.jpg`.
+  Defaults to `imageryRasterContent`.
 - `classRasters`: Rasters of 8-bit class IDs within the content, like land use
   and land cover, by name. Each is exposed as its own WMTS Simple endpoint of
   PNG tiles colored by class, so one source can be served with different

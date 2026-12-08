@@ -58,6 +58,12 @@ pub struct LayerDefinition {
     #[serde(default)]
     pub imagery_raster_content: Option<String>,
 
+    // The base globe's imagery, where it's stored differently from the
+    // packages': `imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg` under WebP packages.
+    // `imageryRasterContent` if not given.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_globe_imagery_raster_content: Option<String>,
+
     // Rasters of class IDs by name, each served over WMTS with its own colors.
     // Not part of the 3D Tiles hash.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

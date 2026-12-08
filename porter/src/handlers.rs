@@ -579,27 +579,25 @@ pub async fn get_wmts_simple_imagery(
         .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
 
-    if layer_def.imagery_raster_content.is_none() {
+    let Some(imagery_content) = &layer_def.imagery_raster_content else {
         return Err(StatusCode::NOT_FOUND);
-    }
+    };
 
-    let raster_png_uri = format!(
-        // HACK: This only works for a .3tz. We should probably push /tileset.json if it's .3tz,
-        // then strip the path in any case to get the root "dir".
-        "{}/{}",
-        layer_def.source_uri_content_template,
-        layer_def.imagery_raster_content.clone().unwrap()
+    // HACK: This only works for a .3tz. We should probably push /tileset.json if it's .3tz,
+    // then strip the path in any case to get the root "dir".
+    let raster_uri = format!(
+        "{}/{imagery_content}",
+        layer_def.source_uri_content_template
     );
 
-    let fallback_raster_png_uri = layer_def.base_globe_terrain_uri.as_ref().map(|uri| {
-        format!(
-            // HACK: This only works for a .3tz. We should probably push /tileset.json if it's .3tz,
-            // then strip the path in any case to get the root "dir".
-            "{}/{}",
-            uri,
-            layer_def.imagery_raster_content.clone().unwrap()
-        )
-    });
+    let base_globe_imagery_content = layer_def
+        .base_globe_imagery_raster_content
+        .as_ref()
+        .unwrap_or(imagery_content);
+    let fallback_raster_uri = layer_def
+        .base_globe_terrain_uri
+        .as_ref()
+        .map(|uri| format!("{uri}/{base_globe_imagery_content}"));
 
     let index = terrarium::MapzenTileIndex {
         zoom: paths.zoom,
@@ -613,8 +611,8 @@ pub async fn get_wmts_simple_imagery(
     let bytes = terrarium::build_simple_wmts_imagery_tile(
         app_state.resource_loader.clone(),
         &app_state.raster_source_cache,
-        &raster_png_uri,
-        fallback_raster_png_uri,
+        &raster_uri,
+        fallback_raster_uri,
         layer_def.source_s2_content_package_level,
         &index,
     )
