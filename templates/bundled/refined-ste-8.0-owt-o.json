@@ -264,6 +264,7 @@
     {
       "name": "terrain",
       "config": {
+        "baseGlobeImageryRasterContent": "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg",
         "baseGlobeTerrainUri": "{BASE_GLOBE_TERRAIN_URI}",
         "classRasters": {
           "lulc": {
@@ -370,7 +371,7 @@
         },
         "description": "Terrain",
         "elevationRasterContent": "dtm/{FACE}/{LEVEL}/{COL}/{ROW}.tif",
-        "imageryRasterContent": "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg",
+        "imageryRasterContent": "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.webp",
         "rootGeometricError": 131072.0,
         "sourceS2ContentExtension": "glb",
         "sourceS2ContentMaxLevel": 13,
@@ -407,11 +408,13 @@
           "extensions": {
             "3DTILES_content_gltf": {
               "extensionsRequired": [
+                "EXT_texture_webp",
                 "KHR_texture_transform"
               ],
               "extensionsUsed": [
                 "EXT_mesh_features",
                 "EXT_structural_metadata",
+                "EXT_texture_webp",
                 "KHR_materials_unlit",
                 "KHR_texture_transform",
                 "MAXAR_image_ortho"

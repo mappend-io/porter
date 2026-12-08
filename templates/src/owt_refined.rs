@@ -46,6 +46,37 @@ impl std::str::FromStr for LeafTextureResolution {
     }
 }
 
+/// How the packs store the terrain's imagery: in its glTF textures and in the
+/// rasters beside them. The base globe's stays JPEG.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum ImageryFormat {
+    #[default]
+    Jpg,
+    /// OWT-O's, with `EXT_texture_webp` in the glTF
+    Webp,
+}
+
+impl ImageryFormat {
+    fn extension(self) -> &'static str {
+        match self {
+            ImageryFormat::Jpg => "jpg",
+            ImageryFormat::Webp => "webp",
+        }
+    }
+}
+
+impl std::str::FromStr for ImageryFormat {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "jpg" => Ok(ImageryFormat::Jpg),
+            "webp" => Ok(ImageryFormat::Webp),
+            _ => Err(format!("{s:?} isn't jpg or webp")),
+        }
+    }
+}
+
 /// What varies between templates of Refined packs
 pub struct Options {
     /// What instances name the template by, e.g. `refined-ste-8.0-ngc`
@@ -55,6 +86,7 @@ pub struct Options {
     pub terrain_leaf_level: i32,
     /// The terrain's leaf texture resolution in meters
     pub leaf_texture_resolution: LeafTextureResolution,
+    pub imagery_format: ImageryFormat,
     /// As packs' metadata gives it, e.g. `8.0`
     pub refined_tp_version: String,
 }
@@ -530,7 +562,25 @@ fn terrain_layer(options: &Options, mut properties: Value) -> TemplateLayer {
         .into_iter()
         .map(|(id, color)| (id.parse().expect("A class is 0-255"), color))
         .collect();
-    let config = json!({
+    let mut gltf_required = vec!["KHR_texture_transform"];
+    let mut gltf_used = vec![
+        "EXT_mesh_features",
+        "EXT_structural_metadata",
+        "KHR_materials_unlit",
+        "KHR_texture_transform",
+        "MAXAR_image_ortho",
+    ];
+    if options.imagery_format == ImageryFormat::Webp {
+        gltf_required.push("EXT_texture_webp");
+        gltf_used.push("EXT_texture_webp");
+        gltf_required.sort();
+        gltf_used.sort();
+    }
+    let imagery = format!(
+        "imagery/{{FACE}}/{{LEVEL}}/{{COL}}/{{ROW}}.{}",
+        options.imagery_format.extension()
+    );
+    let mut config = json!({
         "description": "Terrain",
         "sourceUriContentTemplate": format!("{SOURCE_ROOT}{TERRAIN_ARCHIVE}"),
         "sourceS2ContentPackageLevel": PACKAGE_LEVEL,
@@ -540,9 +590,8 @@ fn terrain_layer(options: &Options, mut properties: Value) -> TemplateLayer {
         "rootGeometricError": TERRAIN_GEOMETRIC_ERROR,
         "tilesetRootProperty": { "extensions": {
             "3DTILES_content_gltf": {
-                "extensionsRequired": ["KHR_texture_transform"],
-                "extensionsUsed": ["EXT_mesh_features", "EXT_structural_metadata",
-                    "KHR_materials_unlit", "KHR_texture_transform", "MAXAR_image_ortho"],
+                "extensionsRequired": gltf_required,
+                "extensionsUsed": gltf_used,
                 "extras": { "draftVersion": "0.0.0" },
             },
             "VRICON_class": { "texture": [{ "class": 4352, "name": "owt_lulc" }] },
@@ -552,11 +601,14 @@ fn terrain_layer(options: &Options, mut properties: Value) -> TemplateLayer {
         "tilesetMetadata": { "class": "tileset", "properties": properties },
         "baseGlobeTerrainUri": BASE_GLOBE_TERRAIN_URI,
         "elevationRasterContent": "dtm/{FACE}/{LEVEL}/{COL}/{ROW}.tif",
-        "imageryRasterContent": "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg",
+        "imageryRasterContent": imagery,
         "classRasters": {
             "lulc": { "content": "lulc/{FACE}/{LEVEL}/{COL}/{ROW}.png", "colors": colors }
         },
     });
+    if options.imagery_format != ImageryFormat::Jpg {
+        config["baseGlobeImageryRasterContent"] = json!("imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg");
+    }
     template_layer("terrain".to_string(), config)
 }
 
@@ -617,6 +669,7 @@ mod tests {
             name: "Refined STE 3D Terrain Pack 8.0 (NGC)".to_string(),
             terrain_leaf_level: 12,
             leaf_texture_resolution: "1.0".parse().unwrap(),
+            imagery_format: ImageryFormat::Jpg,
             refined_tp_version: "8.0".to_string(),
         }
     }
@@ -704,6 +757,48 @@ mod tests {
         let mut bad = ngc();
         bad.terrain_leaf_level = 6;
         assert!(super::template(&bad, &data_model()).is_err());
+    }
+
+    #[test]
+    fn webp_imagery_is_in_the_rasters_and_the_gltf_but_not_the_base_globe() {
+        let template = template(&ngc(), &data_model()).unwrap();
+        let jpg = layer(&template, "terrain");
+        assert_eq!(
+            jpg["imageryRasterContent"],
+            "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg"
+        );
+        assert!(!jpg.contains_key("baseGlobeImageryRasterContent"));
+
+        let mut owt_o = ngc();
+        owt_o.imagery_format = "webp".parse().unwrap();
+        let template = super::template(&owt_o, &data_model()).unwrap();
+        let webp = layer(&template, "terrain");
+        assert_eq!(
+            webp["imageryRasterContent"],
+            "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.webp"
+        );
+        assert_eq!(
+            webp["baseGlobeImageryRasterContent"],
+            "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg"
+        );
+        // As OWT-O packs declare it
+        let gltf = &webp["tilesetRootProperty"]["extensions"]["3DTILES_content_gltf"];
+        assert_eq!(
+            gltf["extensionsRequired"],
+            json!(["EXT_texture_webp", "KHR_texture_transform"])
+        );
+        assert_eq!(
+            gltf["extensionsUsed"],
+            json!([
+                "EXT_mesh_features",
+                "EXT_structural_metadata",
+                "EXT_texture_webp",
+                "KHR_materials_unlit",
+                "KHR_texture_transform",
+                "MAXAR_image_ortho"
+            ])
+        );
+        assert!("png".parse::<ImageryFormat>().is_err());
     }
 
     #[test]

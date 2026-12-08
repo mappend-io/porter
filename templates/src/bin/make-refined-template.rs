@@ -11,7 +11,7 @@
 use anyhow::{Context, Result};
 use clap::Parser;
 use std::path::PathBuf;
-use templates::owt_refined::{DataModel, LeafTextureResolution, Options, template};
+use templates::owt_refined::{DataModel, ImageryFormat, LeafTextureResolution, Options, template};
 
 #[derive(Parser)]
 #[command(about = "Generate a Porter layer template for OWT Refined terrain packs")]
@@ -26,6 +26,10 @@ struct Args {
     /// RVCT, or the finest and coarsest, 0.5..1.0 for OWT-O
     #[arg(long)]
     leaf_texture_resolution: LeafTextureResolution,
+    /// How the packs store the terrain's imagery, in its textures and rasters:
+    /// jpg, or webp for OWT-O. The base globe's stays jpg.
+    #[arg(long, default_value = "jpg")]
+    imagery_format: ImageryFormat,
     /// What instances name the template by
     #[arg(long)]
     id: String,
@@ -51,6 +55,7 @@ fn main() -> Result<()> {
         name: args.name,
         terrain_leaf_level: args.terrain_leaf_level,
         leaf_texture_resolution: args.leaf_texture_resolution,
+        imagery_format: args.imagery_format,
         refined_tp_version: args.refined_tp_version,
     };
     let template = template(&options, &data_model)?;
