@@ -18,20 +18,23 @@ A layer's tileset is a tree: tiles Porter builds above the layer's packages
 (`sourceS2ContentPackageLevel`), and the packages' own tiles below them. Clients
 follow it from the root; the paths are relative to the server.
 
-| Path | What | Cached |
+| Path | What | `Cache-Control` |
 | --- | --- | --- |
-| `/{layer_id}` | The root: a tile over the layer's coverage, whose content is the rest of the tree. It carries the layer's tileset metadata, metadata schema and extensions, and declares `MAXAR_grid`. | 24 seconds |
-| `/{layer_id}/{hash}/tileset.json` | The top of the tree: a tile per S2 face the coverage touches. | A year |
-| `/{layer_id}/{hash}/t/{face}/{level}/{col}/{row}.json` | A tile Porter builds, for an S2 cell above the package level: its height range (see [Heights](/guide/layer-definitions#heights)), its cell in `MAXAR_grid`, and its children. | A year |
-| `/{layer_id}/{hash}/c/{token}/tileset.json` | A package's own tile for its cell, the top of the package's tiles, which can go as deep as the package does. | A year |
-| `/{layer_id}/{hash}/c/{token}/…` | Anything in the package, as it stores it: tile JSON, content, textures and models, still compressed for clients that accept the encoding. | A year |
-| `/{layer_id}/{hash}/bgc/…` | Base globe content: terrain above the layer's content levels. | A year |
-| `/{layer_id}/{hash}/properties.schema.json` | A vector layer's features' properties schema, where its metadata's `propertiesSchemaUri` points. | A year |
+| `/{layer_id}` | The root: a tile over the layer's coverage, whose content is the rest of the tree. It carries the layer's tileset metadata, metadata schema and extensions, and declares `MAXAR_grid`. | `max-age=24` |
+| `/{layer_id}/{hash}/tileset.json` | The top of the tree: a tile per S2 face the coverage touches. | `max-age=31536000, immutable` |
+| `/{layer_id}/{hash}/t/{face}/{level}/{col}/{row}.json` | A tile Porter builds, for an S2 cell above the package level: its height range (see [Heights](/guide/layer-definitions#heights)), its cell in `MAXAR_grid`, and its children. | `max-age=31536000, immutable` |
+| `/{layer_id}/{hash}/c/{token}/tileset.json` | A package's own tile for its cell, the top of the package's tiles, which can go as deep as the package does. | `max-age=31536000, immutable` |
+| `/{layer_id}/{hash}/c/{token}/…` | Anything in the package, as it stores it: tile JSON, content, textures and models, still compressed for clients that accept the encoding. | `max-age=31536000, immutable` |
+| `/{layer_id}/{hash}/bgc/…` | Base globe content: terrain above the layer's content levels. | `max-age=31536000, immutable` |
+| `/{layer_id}/{hash}/properties.schema.json` | A vector layer's features' properties schema, where its metadata's `propertiesSchemaUri` points. | `max-age=31536000, immutable` |
 
-The hash changes whenever the layer's definition does (or where its heights
-come from, or the tiles Porter builds), so everything under it can be cached for
-good, while the root, which names the current hash, is short-lived. 404s are
-cached for a minute.
+Everything under `/{layer_id}/{hash}/` is cached for a year (`max-age=31536000`,
+`immutable`): browsers and CDNs reuse it without asking Porter again. That's
+safe because the hash changes whenever the layer's tiles would (its definition
+or `version`, where its heights come from, or the tiles Porter builds), giving
+new tiles new URLs. The root names the current hash, so it's cached for 24
+seconds only, and clients follow a new hash within about that long. 404s are
+cached for a minute (`max-age=60`).
 
 Layers with content transforms are built differently below the package level:
 Porter builds their tiles too, down to the content level or the transform's
