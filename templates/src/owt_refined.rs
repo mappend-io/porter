@@ -87,8 +87,27 @@ pub struct Options {
     /// The terrain's leaf texture resolution in meters
     pub leaf_texture_resolution: LeafTextureResolution,
     pub imagery_format: ImageryFormat,
+    /// The F-codes of the point layers whose models the packs bake into
+    /// `{Name}Mdl.3tz` beside the points, one mesh per terrain leaf tile, as
+    /// dapper's `inline_point_models` and `point_model_f_codes` do: `AL013` for
+    /// OWT-O. Their points lose their model references, and other points'
+    /// models are dropped. Empty where points reference their models
+    /// (`OWT_MDL`), as in NGC and RVCT packs.
+    pub inline_point_models: Vec<String>,
+    /// The packs hold models extracted from the surface, in
+    /// `extracted_veg.3tz` and `extracted_bridges.3tz`, as dapper's
+    /// `restore_dhm_models` makes them: OWT-O's
+    pub extracted_models: bool,
     /// As packs' metadata gives it, e.g. `8.0`
     pub refined_tp_version: String,
+}
+
+impl Options {
+    /// Points reference their models (`OWT_MDL`) rather than the packs
+    /// inlining them
+    fn points_reference_models(&self) -> bool {
+        self.inline_point_models.is_empty()
+    }
 }
 
 // The packs: a package per S2 L7 cell, terrain from L7, vector content at L12
@@ -118,13 +137,20 @@ const NAVMESH: [(&str, &str, &str); 2] = [
 /// practice, point layers. A template is for every package, so every point
 /// layer whose features can carry it gets them.
 const MODEL_ATTRIBUTE: &str = "OWT_MDL";
-/// The point layers whose models Porter serves as models too: inlined (`Mdl`
-/// layers), bundled per cell, and loaded from as far as models are. Buildings,
-/// bridge spans and bridge piers, mostly a model each; trees and walls, a few
-/// models placed many times, are read by their points.
+/// Where points reference their models: the point layers whose models Porter
+/// serves as models too: inlined (`Mdl` layers), bundled per cell, and loaded
+/// from as far as models are. Buildings, bridge spans and bridge piers, mostly
+/// a model each; trees and walls, a few models placed many times, are read by
+/// their points.
 const MODEL_POINTS: [&str; 3] = ["AL013", "AQ045", "AQ056"];
 /// Inlined models' `tileLevel`, by F-code
 const MODEL_TILE_LEVELS: [(&str, i32); 1] = [("AL013", 14)];
+/// Models extracted from the surface, where packs have them: (layer and
+/// archive name, what packs title them)
+const EXTRACTED_MODELS: [(&str, &str); 2] = [
+    ("extracted_veg", "Extracted Vegetation"),
+    ("extracted_bridges", "Extracted Bridges"),
+];
 /// The level of model bundles of the points that place models
 const MODEL_BUNDLE_LEVEL: i32 = 14;
 
@@ -372,8 +398,10 @@ impl VectorLayer {
     /// Its features' properties schema, as packs hold them at
     /// `extensions/MAXAR_content_geojson/properties/{fcode}_{geometry}.schema.json`:
     /// F_CODE, then the required and optional attributes in the data model's
-    /// order; where points place models, their model and its rotation marked
-    fn properties_schema(&self) -> Value {
+    /// order; where points place models, their model and its rotation marked,
+    /// if points reference their models
+    fn properties_schema(&self, points_reference_models: bool) -> Value {
+        let marks_models = points_reference_models && self.marks_models();
         let f_code = SchemaAttribute {
             id: "F_CODE".to_string(),
             name: "Feature Code".to_string(),
@@ -391,8 +419,8 @@ impl VectorLayer {
                     "type": attribute.r#type.schema_type(),
                 });
                 let semantic = match attribute.id.as_str() {
-                    MODEL_ATTRIBUTE if self.marks_models() => Some("MODEL_URI"),
-                    "AOO" if self.marks_models() => Some("MODEL_ROTATION_Z_CW"),
+                    MODEL_ATTRIBUTE if marks_models => Some("MODEL_URI"),
+                    "AOO" if marks_models => Some("MODEL_ROTATION_Z_CW"),
                     _ => None,
                 };
                 if let Some(semantic) = semantic {
@@ -436,12 +464,23 @@ pub fn template(options: &Options, data_model: &DataModel) -> Result<Template> {
             bail!("Two layers would be named {}", other.layer_name());
         }
     }
-    for fcode in MODEL_POINTS {
+    let referenced = options.points_reference_models();
+    if referenced {
+        for fcode in MODEL_POINTS {
+            if !vectors
+                .values()
+                .any(|l| l.fcode == fcode && l.places_models())
+            {
+                bail!("The data model has no {fcode} points, which place models");
+            }
+        }
+    }
+    for fcode in &options.inline_point_models {
         if !vectors
             .values()
-            .any(|l| l.fcode == fcode && l.places_models())
+            .any(|l| l.fcode == *fcode && l.marks_models())
         {
-            bail!("The data model has no {fcode} points, which place models");
+            bail!("The data model has no {fcode} points with models to inline");
         }
     }
 
@@ -476,7 +515,9 @@ pub fn template(options: &Options, data_model: &DataModel) -> Result<Template> {
                 "MAXAR_content_geojson": { "propertiesSchemaUri": PROPERTIES_SCHEMA_URI }
             }
         });
-        let geometric_error = if layer.places_models() {
+        // Points that place models Porter serves as models
+        let places_models = referenced && layer.places_models();
+        let geometric_error = if places_models {
             MODEL_GEOMETRIC_ERROR
         } else {
             VECTOR_GEOMETRIC_ERROR
@@ -493,14 +534,33 @@ pub fn template(options: &Options, data_model: &DataModel) -> Result<Template> {
             layer.name,
             layer.geometry.plural()
         ));
-        config["propertiesSchema"] = layer.properties_schema();
-        if layer.places_models() {
+        config["propertiesSchema"] = layer.properties_schema(referenced);
+        if places_models {
             config["modelBundleLevel"] = json!(MODEL_BUNDLE_LEVEL);
         }
         layers.push(template_layer(name.clone(), config));
 
-        // Its models, inlined: one glTF per tile
-        if layer.places_models() {
+        let model_name = format!("{}.{}Mdl", layer.group, archive_name(&layer.name));
+        // Its models as the packs inline them, beside its points
+        if layer.geometry == Geometry::Point && options.inline_point_models.contains(&layer.fcode) {
+            let path = format!(
+                "vectors/{}/{}Mdl.3tz",
+                layer.group,
+                archive_name(&layer.name)
+            );
+            let title = format!("{} Models", archive_name(&layer.name));
+            let description = format!("{}: {} models", layer.group, layer.name);
+            layers.push(package_models_layer(
+                options,
+                common(options),
+                model_name,
+                &path,
+                &title,
+                &description,
+            ));
+        }
+        // Its models, inlined by Porter: one glTF per tile
+        else if places_models {
             let mut properties = common(options);
             properties["name"] = json!(source_layer);
             properties["content_type"] = json!("MESH");
@@ -519,8 +579,20 @@ pub fn template(options: &Options, data_model: &DataModel) -> Result<Template> {
                 None => json!("inline_owt_referenced_models"),
             }]);
             config["description"] = json!(format!("{}: {} models", layer.group, layer.name));
-            let model_name = format!("{}.{}Mdl", layer.group, archive_name(&layer.name));
             layers.push(template_layer(model_name, config));
+        }
+    }
+    if options.extracted_models {
+        for (name, title) in EXTRACTED_MODELS {
+            let path = format!("{name}.3tz");
+            layers.push(package_models_layer(
+                options,
+                common(options),
+                name.to_string(),
+                &path,
+                title,
+                title,
+            ));
         }
     }
 
@@ -575,20 +647,6 @@ fn terrain_layer(options: &Options, mut properties: Value) -> TemplateLayer {
         .into_iter()
         .map(|(id, color)| (id.parse().expect("A class is 0-255"), color))
         .collect();
-    let mut gltf_required = vec!["KHR_texture_transform"];
-    let mut gltf_used = vec![
-        "EXT_mesh_features",
-        "EXT_structural_metadata",
-        "KHR_materials_unlit",
-        "KHR_texture_transform",
-        "MAXAR_image_ortho",
-    ];
-    if options.imagery_format == ImageryFormat::Webp {
-        gltf_required.push("EXT_texture_webp");
-        gltf_used.push("EXT_texture_webp");
-        gltf_required.sort();
-        gltf_used.sort();
-    }
     let imagery = format!(
         "imagery/{{FACE}}/{{LEVEL}}/{{COL}}/{{ROW}}.{}",
         options.imagery_format.extension()
@@ -601,14 +659,7 @@ fn terrain_layer(options: &Options, mut properties: Value) -> TemplateLayer {
         "sourceS2ContentMaxLevel": options.terrain_leaf_level,
         "sourceS2ContentExtension": "glb",
         "rootGeometricError": TERRAIN_GEOMETRIC_ERROR,
-        "tilesetRootProperty": { "extensions": {
-            "3DTILES_content_gltf": {
-                "extensionsRequired": gltf_required,
-                "extensionsUsed": gltf_used,
-                "extras": { "draftVersion": "0.0.0" },
-            },
-            "VRICON_class": { "texture": [{ "class": 4352, "name": "owt_lulc" }] },
-        }},
+        "tilesetRootProperty": textured_mesh_root_property(options),
         "tilesetExtensionsUsed": ["3DTILES_content_gltf", "VRICON_class"],
         "tilesetExtensionsRequired": ["3DTILES_content_gltf"],
         "tilesetMetadata": { "class": "tileset", "properties": properties },
@@ -623,6 +674,61 @@ fn terrain_layer(options: &Options, mut properties: Value) -> TemplateLayer {
         config["baseGlobeImageryRasterContent"] = json!("imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg");
     }
     template_layer("terrain".to_string(), config)
+}
+
+/// The tileset extensions of the packs' textured meshes, terrain and models:
+/// their glTF's, and the land cover class texture
+fn textured_mesh_root_property(options: &Options) -> Value {
+    let mut gltf_required = vec!["KHR_texture_transform"];
+    let mut gltf_used = vec![
+        "EXT_mesh_features",
+        "EXT_structural_metadata",
+        "KHR_materials_unlit",
+        "KHR_texture_transform",
+        "MAXAR_image_ortho",
+    ];
+    if options.imagery_format == ImageryFormat::Webp {
+        gltf_required.push("EXT_texture_webp");
+        gltf_used.push("EXT_texture_webp");
+        gltf_required.sort();
+        gltf_used.sort();
+    }
+    json!({ "extensions": {
+        "3DTILES_content_gltf": {
+            "extensionsRequired": gltf_required,
+            "extensionsUsed": gltf_used,
+            "extras": { "draftVersion": "0.0.0" },
+        },
+        "VRICON_class": { "texture": [{ "class": 4352, "name": "owt_lulc" }] },
+    }})
+}
+
+/// A model tileset the packs hold, served as they hold it: textured meshes
+/// down to the terrain's leaf level, at `path` in each package
+fn package_models_layer(
+    options: &Options,
+    mut properties: Value,
+    name: String,
+    path: &str,
+    title: &str,
+    description: &str,
+) -> TemplateLayer {
+    properties["name"] = json!(title);
+    properties["content_type"] = json!("MESH");
+    properties["geometry_model"] = json!("OBJECTS");
+    properties["capture_platform"] = json!("SATELLITE");
+    properties["capture_sensor"] = json!("ELECTRO_OPTICAL");
+    properties["texture_features"] = json!(["owt_lulc"]);
+    let metadata = json!({ "class": "tileset", "properties": properties });
+    let mut config = vector_config(path, MODEL_GEOMETRIC_ERROR, metadata);
+    config["sourceS2ContentExtension"] = json!("glb");
+    config["sourceS2ContentMinLevel"] = json!(options.terrain_leaf_level);
+    config["sourceS2ContentMaxLevel"] = json!(options.terrain_leaf_level);
+    config["tilesetRootProperty"] = textured_mesh_root_property(options);
+    config["tilesetExtensionsUsed"] = json!(["3DTILES_content_gltf", "VRICON_class"]);
+    config["tilesetExtensionsRequired"] = json!(["3DTILES_content_gltf"]);
+    config["description"] = json!(description);
+    template_layer(name, config)
 }
 
 /// The schema id of a template: its id as an identifier
@@ -686,6 +792,8 @@ mod tests {
             terrain_leaf_level: 12,
             leaf_texture_resolution: "1.0".parse().unwrap(),
             imagery_format: ImageryFormat::Jpg,
+            inline_point_models: vec![],
+            extracted_models: false,
             refined_tp_version: "8.0".to_string(),
         }
     }
@@ -911,6 +1019,59 @@ mod tests {
             "MESH"
         );
         assert!(!models.contains_key("propertiesSchema"));
+    }
+
+    #[test]
+    fn packs_with_inlined_and_extracted_models_serve_them_as_stored() {
+        // OWT-O: building models inlined by the packs, other points' dropped
+        let mut owt_o = ngc();
+        owt_o.terrain_leaf_level = 13;
+        owt_o.imagery_format = ImageryFormat::Webp;
+        owt_o.inline_point_models = vec!["AL013".to_string()];
+        owt_o.extracted_models = true;
+        let template = template(&owt_o, &data_model()).unwrap();
+        let names: Vec<_> = template.layers.iter().map(|l| l.name.as_str()).collect();
+        assert!(!names.contains(&"TransportationGround.BridgeSpanMdl"));
+        assert_eq!(
+            names[names.len() - 2..],
+            ["extracted_veg", "extracted_bridges"]
+        );
+
+        let models = layer(&template, "Population.BuildingMdl");
+        assert_eq!(
+            models["sourceUriContentTemplate"],
+            "{SOURCE_ROOT}vectors/Population/BuildingMdl.3tz"
+        );
+        assert!(!models.contains_key("contentTransforms"));
+        assert_eq!(models["sourceS2ContentMaxLevel"], 13);
+        assert_eq!(
+            models["tilesetMetadata"]["properties"]["name"],
+            "Building Models"
+        );
+        let gltf = &models["tilesetRootProperty"]["extensions"]["3DTILES_content_gltf"];
+        assert!(
+            gltf["extensionsRequired"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("EXT_texture_webp"))
+        );
+        assert_eq!(
+            layer(&template, "extracted_veg")["sourceUriContentTemplate"],
+            "{SOURCE_ROOT}extracted_veg.3tz"
+        );
+
+        // Points don't place models: no model semantics, bundles or reach
+        let buildings = layer(&template, "Population.BuildingPnt");
+        assert!(!buildings.contains_key("modelBundleLevel"));
+        assert_eq!(buildings["rootGeometricError"], VECTOR_GEOMETRIC_ERROR);
+        assert!(
+            !buildings["propertiesSchema"]
+                .to_string()
+                .contains("MODEL_URI")
+        );
+
+        owt_o.inline_point_models = vec!["EC015".to_string()];
+        assert!(super::template(&owt_o, &data_model()).is_err());
     }
 
     #[test]

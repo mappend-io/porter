@@ -481,7 +481,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -500,7 +499,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -628,7 +626,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -641,7 +638,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -866,7 +862,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -879,7 +874,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -1098,7 +1092,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -1117,7 +1110,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -1342,7 +1334,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -1385,7 +1376,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -2473,7 +2463,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -2492,7 +2481,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -2741,14 +2729,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -2870,7 +2856,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -2889,7 +2874,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -3005,14 +2989,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -3885,14 +3867,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -4135,7 +4115,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -4160,7 +4139,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -4651,14 +4629,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -4956,14 +4932,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -5951,7 +5925,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -5964,7 +5937,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -6492,7 +6464,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -6505,7 +6476,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -6736,14 +6706,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -7192,14 +7160,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -7430,14 +7396,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -7771,7 +7735,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -7796,7 +7759,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -8257,14 +8219,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -8374,14 +8334,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -8503,7 +8461,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -8516,7 +8473,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -8772,14 +8728,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -9151,7 +9105,6 @@
       "config": {
         "description": "Population: Building points",
         "heightsLayer": "{INSTANCE}.terrain",
-        "modelBundleLevel": 14,
         "propertiesSchema": {
           "geometry": {
             "dimensions": 3,
@@ -9211,7 +9164,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -9242,7 +9194,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -9290,7 +9241,7 @@
           ],
           "semantic": "AL013_point"
         },
-        "rootGeometricError": 16384.0,
+        "rootGeometricError": 4096.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -9339,38 +9290,67 @@
     {
       "name": "Population.BuildingMdl",
       "config": {
-        "contentTransforms": [
-          {
-            "name": "inline_owt_referenced_models",
-            "tileLevel": 14
-          }
-        ],
         "description": "Population: Building models",
         "heightsLayer": "{INSTANCE}.terrain",
         "rootGeometricError": 16384.0,
         "sourceS2ContentExtension": "glb",
-        "sourceS2ContentMaxLevel": 12,
-        "sourceS2ContentMinLevel": 12,
+        "sourceS2ContentMaxLevel": 13,
+        "sourceS2ContentMinLevel": 13,
         "sourceS2ContentPackageLevel": 7,
-        "sourceUriContentTemplate": "{SOURCE_ROOT}vectors/Population/BuildingPnt.3tz",
-        "tilesetExtensionsRequired": [],
-        "tilesetExtensionsUsed": [],
+        "sourceUriContentTemplate": "{SOURCE_ROOT}vectors/Population/BuildingMdl.3tz",
+        "tilesetExtensionsRequired": [
+          "3DTILES_content_gltf"
+        ],
+        "tilesetExtensionsUsed": [
+          "3DTILES_content_gltf",
+          "VRICON_class"
+        ],
         "tilesetMetadata": {
           "class": "tileset",
           "properties": {
+            "capture_platform": "SATELLITE",
+            "capture_sensor": "ELECTRO_OPTICAL",
             "content_type": "MESH",
             "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
-            "f_codes": [
-              "AL013"
-            ],
             "geometry_model": "OBJECTS",
-            "name": "Population/BuildingPnt",
+            "name": "Building Models",
             "refined_tp_version": "8.0",
             "schema": "wff/18",
+            "texture_features": [
+              "owt_lulc"
+            ],
             "wff_version": "1.8"
           }
         },
-        "tilesetRootProperty": {}
+        "tilesetRootProperty": {
+          "extensions": {
+            "3DTILES_content_gltf": {
+              "extensionsRequired": [
+                "EXT_texture_webp",
+                "KHR_texture_transform"
+              ],
+              "extensionsUsed": [
+                "EXT_mesh_features",
+                "EXT_structural_metadata",
+                "EXT_texture_webp",
+                "KHR_materials_unlit",
+                "KHR_texture_transform",
+                "MAXAR_image_ortho"
+              ],
+              "extras": {
+                "draftVersion": "0.0.0"
+              }
+            },
+            "VRICON_class": {
+              "texture": [
+                {
+                  "class": 4352,
+                  "name": "owt_lulc"
+                }
+              ]
+            }
+          }
+        }
       }
     },
     {
@@ -9697,7 +9677,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -9710,7 +9689,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -9826,7 +9804,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -9839,7 +9816,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -10421,7 +10397,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -10440,7 +10415,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -10889,14 +10863,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -11557,14 +11529,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -11837,7 +11807,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -11850,7 +11819,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -12141,7 +12109,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -12166,7 +12133,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -12469,14 +12435,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -12695,14 +12659,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -12812,14 +12774,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -12929,14 +12889,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -13088,7 +13046,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -13107,7 +13064,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -13392,7 +13348,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -13423,7 +13378,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -13720,7 +13674,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -13733,7 +13686,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -14157,14 +14109,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -14366,7 +14316,6 @@
       "config": {
         "description": "TransportationGround: Bridge Pier points",
         "heightsLayer": "{INSTANCE}.terrain",
-        "modelBundleLevel": 14,
         "propertiesSchema": {
           "geometry": {
             "dimensions": 3,
@@ -14402,14 +14351,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -14427,7 +14374,7 @@
           ],
           "semantic": "AQ056_point"
         },
-        "rootGeometricError": 16384.0,
+        "rootGeometricError": 4096.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -14471,40 +14418,6 @@
             }
           }
         }
-      }
-    },
-    {
-      "name": "TransportationGround.BridgePierMdl",
-      "config": {
-        "contentTransforms": [
-          "inline_owt_referenced_models"
-        ],
-        "description": "TransportationGround: Bridge Pier models",
-        "heightsLayer": "{INSTANCE}.terrain",
-        "rootGeometricError": 16384.0,
-        "sourceS2ContentExtension": "glb",
-        "sourceS2ContentMaxLevel": 12,
-        "sourceS2ContentMinLevel": 12,
-        "sourceS2ContentPackageLevel": 7,
-        "sourceUriContentTemplate": "{SOURCE_ROOT}vectors/TransportationGround/BridgePierPnt.3tz",
-        "tilesetExtensionsRequired": [],
-        "tilesetExtensionsUsed": [],
-        "tilesetMetadata": {
-          "class": "tileset",
-          "properties": {
-            "content_type": "MESH",
-            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
-            "f_codes": [
-              "AQ056"
-            ],
-            "geometry_model": "OBJECTS",
-            "name": "TransportationGround/BridgePierPnt",
-            "refined_tp_version": "8.0",
-            "schema": "wff/18",
-            "wff_version": "1.8"
-          }
-        },
-        "tilesetRootProperty": {}
       }
     },
     {
@@ -14571,14 +14484,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -14659,7 +14570,6 @@
       "config": {
         "description": "TransportationGround: Bridge Span points",
         "heightsLayer": "{INSTANCE}.terrain",
-        "modelBundleLevel": 14,
         "propertiesSchema": {
           "geometry": {
             "dimensions": 3,
@@ -14695,14 +14605,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -14720,7 +14628,7 @@
           ],
           "semantic": "AQ045_point"
         },
-        "rootGeometricError": 16384.0,
+        "rootGeometricError": 4096.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -14767,40 +14675,6 @@
       }
     },
     {
-      "name": "TransportationGround.BridgeSpanMdl",
-      "config": {
-        "contentTransforms": [
-          "inline_owt_referenced_models"
-        ],
-        "description": "TransportationGround: Bridge Span models",
-        "heightsLayer": "{INSTANCE}.terrain",
-        "rootGeometricError": 16384.0,
-        "sourceS2ContentExtension": "glb",
-        "sourceS2ContentMaxLevel": 12,
-        "sourceS2ContentMinLevel": 12,
-        "sourceS2ContentPackageLevel": 7,
-        "sourceUriContentTemplate": "{SOURCE_ROOT}vectors/TransportationGround/BridgeSpanPnt.3tz",
-        "tilesetExtensionsRequired": [],
-        "tilesetExtensionsUsed": [],
-        "tilesetMetadata": {
-          "class": "tileset",
-          "properties": {
-            "content_type": "MESH",
-            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
-            "f_codes": [
-              "AQ045"
-            ],
-            "geometry_model": "OBJECTS",
-            "name": "TransportationGround/BridgeSpanPnt",
-            "refined_tp_version": "8.0",
-            "schema": "wff/18",
-            "wff_version": "1.8"
-          }
-        },
-        "tilesetRootProperty": {}
-      }
-    },
-    {
       "name": "TransportationGround.BusStopPnt",
       "config": {
         "description": "TransportationGround: Bus Stop points",
@@ -14840,14 +14714,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -15398,7 +15270,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -15411,7 +15282,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -15684,7 +15554,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -15697,7 +15566,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -16755,7 +16623,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -16768,7 +16635,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -16890,7 +16756,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -16903,7 +16768,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -17019,14 +16883,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -17293,7 +17155,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -17312,7 +17173,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -17428,14 +17288,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -17545,14 +17403,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -17801,14 +17657,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -18681,14 +18535,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -18804,7 +18656,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -18823,7 +18674,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -19078,14 +18928,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -19310,14 +19158,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -19566,14 +19412,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -19931,14 +19775,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -20048,14 +19890,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -20377,7 +20217,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -20390,7 +20229,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -20639,14 +20477,12 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -20853,7 +20689,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -20866,7 +20701,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -21363,7 +21197,6 @@
               "description": "Angle Of Orientation - The angular distance in the horizontal plane measured from true north (0 degrees) clockwise to the major axis of the feature.",
               "id": "AOO",
               "required": false,
-              "semantic": "MODEL_ROTATION_Z_CW",
               "type": "Float"
             },
             {
@@ -21400,7 +21233,6 @@
               "description": "Model Name - The name of the placed model",
               "id": "OWT_MDL",
               "required": false,
-              "semantic": "MODEL_URI",
               "type": "String"
             },
             {
@@ -21507,6 +21339,138 @@
               "extras": {
                 "draftVersion": "0.0.0"
               }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "extracted_veg",
+      "config": {
+        "description": "Extracted Vegetation",
+        "heightsLayer": "{INSTANCE}.terrain",
+        "rootGeometricError": 16384.0,
+        "sourceS2ContentExtension": "glb",
+        "sourceS2ContentMaxLevel": 13,
+        "sourceS2ContentMinLevel": 13,
+        "sourceS2ContentPackageLevel": 7,
+        "sourceUriContentTemplate": "{SOURCE_ROOT}extracted_veg.3tz",
+        "tilesetExtensionsRequired": [
+          "3DTILES_content_gltf"
+        ],
+        "tilesetExtensionsUsed": [
+          "3DTILES_content_gltf",
+          "VRICON_class"
+        ],
+        "tilesetMetadata": {
+          "class": "tileset",
+          "properties": {
+            "capture_platform": "SATELLITE",
+            "capture_sensor": "ELECTRO_OPTICAL",
+            "content_type": "MESH",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
+            "geometry_model": "OBJECTS",
+            "name": "Extracted Vegetation",
+            "refined_tp_version": "8.0",
+            "schema": "wff/18",
+            "texture_features": [
+              "owt_lulc"
+            ],
+            "wff_version": "1.8"
+          }
+        },
+        "tilesetRootProperty": {
+          "extensions": {
+            "3DTILES_content_gltf": {
+              "extensionsRequired": [
+                "EXT_texture_webp",
+                "KHR_texture_transform"
+              ],
+              "extensionsUsed": [
+                "EXT_mesh_features",
+                "EXT_structural_metadata",
+                "EXT_texture_webp",
+                "KHR_materials_unlit",
+                "KHR_texture_transform",
+                "MAXAR_image_ortho"
+              ],
+              "extras": {
+                "draftVersion": "0.0.0"
+              }
+            },
+            "VRICON_class": {
+              "texture": [
+                {
+                  "class": 4352,
+                  "name": "owt_lulc"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "extracted_bridges",
+      "config": {
+        "description": "Extracted Bridges",
+        "heightsLayer": "{INSTANCE}.terrain",
+        "rootGeometricError": 16384.0,
+        "sourceS2ContentExtension": "glb",
+        "sourceS2ContentMaxLevel": 13,
+        "sourceS2ContentMinLevel": 13,
+        "sourceS2ContentPackageLevel": 7,
+        "sourceUriContentTemplate": "{SOURCE_ROOT}extracted_bridges.3tz",
+        "tilesetExtensionsRequired": [
+          "3DTILES_content_gltf"
+        ],
+        "tilesetExtensionsUsed": [
+          "3DTILES_content_gltf",
+          "VRICON_class"
+        ],
+        "tilesetMetadata": {
+          "class": "tileset",
+          "properties": {
+            "capture_platform": "SATELLITE",
+            "capture_sensor": "ELECTRO_OPTICAL",
+            "content_type": "MESH",
+            "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
+            "geometry_model": "OBJECTS",
+            "name": "Extracted Bridges",
+            "refined_tp_version": "8.0",
+            "schema": "wff/18",
+            "texture_features": [
+              "owt_lulc"
+            ],
+            "wff_version": "1.8"
+          }
+        },
+        "tilesetRootProperty": {
+          "extensions": {
+            "3DTILES_content_gltf": {
+              "extensionsRequired": [
+                "EXT_texture_webp",
+                "KHR_texture_transform"
+              ],
+              "extensionsUsed": [
+                "EXT_mesh_features",
+                "EXT_structural_metadata",
+                "EXT_texture_webp",
+                "KHR_materials_unlit",
+                "KHR_texture_transform",
+                "MAXAR_image_ortho"
+              ],
+              "extras": {
+                "draftVersion": "0.0.0"
+              }
+            },
+            "VRICON_class": {
+              "texture": [
+                {
+                  "class": 4352,
+                  "name": "owt_lulc"
+                }
+              ]
             }
           }
         }

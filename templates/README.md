@@ -15,17 +15,17 @@ plain layer configs as well.
   place models, leaving out the data model's internal features) are written
   there as code. What varies between datasets is
   given: the OWT data model they were built with, the terrain's leaf level,
-  leaf texture resolution and imagery format.
+  leaf texture resolution, imagery format, and how the packs hold models.
 - `owt_refined/`: data it compiles in: the tileset metadata schema and the
   land cover colors.
 
 The bundled Refined templates:
 
-| Template | dapper preset | Terrain leaf | Imagery | Data model |
-| --- | --- | --- | --- | --- |
-| `refined-ste-8.0-ngc` | `release-8.0-ngc` | S2 L12, 1.0m | JPEG | Release 10.0.0 |
-| `refined-ste-8.0-owt-o` | `release-8.0-owt-o` | S2 L13, 0.5m (1.0m away from extracted sources) | WebP | Release 10.0.0 |
-| `refined-ste-8.0-rvct` | `release-8.0` | S2 L13, 0.5m | JPEG | Release 8.0.0 |
+| Template | dapper preset | Terrain leaf | Imagery | Models | Data model |
+| --- | --- | --- | --- | --- | --- |
+| `refined-ste-8.0-ngc` | `release-8.0-ngc` | S2 L12, 1.0m | JPEG | Referenced by points, inlined by Porter | Release 10.0.0 |
+| `refined-ste-8.0-owt-o` | `release-8.0-owt-o` | S2 L13, 0.5m (1.0m away from extracted sources) | WebP | Buildings inlined by the packs (`BuildingMdl.3tz`); `extracted_veg`, `extracted_bridges` | Release 10.0.0 |
+| `refined-ste-8.0-rvct` | `release-8.0` | S2 L13, 0.5m | JPEG | Referenced by points, inlined by Porter | Release 8.0.0 |
 
 Regenerate them with `just templates` (or `just template-ngc`, …). The
 Justfile names the data models, which aren't in this repository: it looks in

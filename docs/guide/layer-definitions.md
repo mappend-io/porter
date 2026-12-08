@@ -247,8 +247,12 @@ from changes the layer's hash, so clients fetch the new tiles.
 Rather than a config per layer, a whole dataset of a product, like a Refined
 STE 3D Terrain Pack 8.0, can be one instance file in the layer config folder.
 It names a template, which knows every layer of the product: terrain, a vector
-layer per feature type in the OWT data model (and navmesh), and model layers
-inlining the buildings, bridge spans and bridge piers.
+layer per feature type in the OWT data model (and navmesh), and model layers.
+Where points reference their models (NGC, RVCT), Porter inlines the buildings',
+bridge spans' and bridge piers' models into `Mdl` layers. Where the packs
+inline them themselves (OWT-O), `Population.BuildingMdl` serves the packs'
+`BuildingMdl.3tz`, and `extracted_veg` and `extracted_bridges` their models
+extracted from the surface.
 
 ```json
 {
