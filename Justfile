@@ -23,8 +23,9 @@ templates: template-ngc template-owt-o template-rvct
 # NGC (release-8.0-ngc): 1.0m leaf data at S2 L12, data model Release 10.0.0
 template-ngc: (refined-template "refined-ste-8.0-ngc" "Refined STE 3D Terrain Pack 8.0 (NGC)" dm_release_10_0 "12" "1.0")
 
-# OWT-O (release-8.0-owt-o): 0.5m leaf data at S2 L13, data model Release 10.0.0
-template-owt-o: (refined-template "refined-ste-8.0-owt-o" "Refined STE 3D Terrain Pack 8.0 (OWT-O)" dm_release_10_0 "13" "0.5")
+# OWT-O (release-8.0-owt-o): 0.5m leaf data at S2 L13, 1.0m away from extracted
+# and inset sources, data model Release 10.0.0
+template-owt-o: (refined-template "refined-ste-8.0-owt-o" "Refined STE 3D Terrain Pack 8.0 (OWT-O)" dm_release_10_0 "13" "0.5..1.0")
 
 # RVCT (release-8.0): 0.5m leaf data at S2 L13, data model Release 8.0.0
 template-rvct: (refined-template "refined-ste-8.0-rvct" "Refined STE 3D Terrain Pack 8.0 (RVCT)" dm_release_8_0 "13" "0.5")

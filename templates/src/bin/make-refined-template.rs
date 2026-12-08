@@ -11,7 +11,7 @@
 use anyhow::{Context, Result};
 use clap::Parser;
 use std::path::PathBuf;
-use templates::owt_refined::{DataModel, Options, template};
+use templates::owt_refined::{DataModel, LeafTextureResolution, Options, template};
 
 #[derive(Parser)]
 #[command(about = "Generate a Porter layer template for OWT Refined terrain packs")]
@@ -23,9 +23,9 @@ struct Args {
     #[arg(long)]
     terrain_leaf_level: i32,
     /// The terrain's leaf texture resolution in meters: 1.0 for NGC, 0.5 for
-    /// RVCT
+    /// RVCT, or the finest and coarsest, 0.5..1.0 for OWT-O
     #[arg(long)]
-    leaf_texture_resolution: f64,
+    leaf_texture_resolution: LeafTextureResolution,
     /// What instances name the template by
     #[arg(long)]
     id: String,

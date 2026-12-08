@@ -392,7 +392,7 @@
             "content_type": "MESH",
             "data_model_version": "FOD_Data_Model_v10_0_0_3c782502fb",
             "geometry_model": "BARE_EARTH",
-            "max_leaf_texture_resolution": 0.5,
+            "max_leaf_texture_resolution": 1.0,
             "min_leaf_texture_resolution": 0.5,
             "name": "Refined Terrain",
             "refined_tp_version": "8.0",

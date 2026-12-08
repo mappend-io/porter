@@ -14,6 +14,38 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
+/// The finest and coarsest leaf texture resolution in meters, as packs'
+/// `min_leaf_texture_resolution` and `max_leaf_texture_resolution` give it:
+/// written `0.5`, or `0.5..1.0` where some leaf textures are coarser (OWT-O's,
+/// away from extracted and inset sources)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LeafTextureResolution {
+    pub min: f64,
+    pub max: f64,
+}
+
+impl std::str::FromStr for LeafTextureResolution {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let meters = |part: &str| {
+            part.trim()
+                .parse::<f64>()
+                .ok()
+                .filter(|m| m.is_finite() && *m > 0.0)
+                .ok_or_else(|| format!("{part:?} isn't a resolution in meters"))
+        };
+        let (min, max) = match s.split_once("..") {
+            Some((min, max)) => (meters(min)?, meters(max)?),
+            None => (meters(s)?, meters(s)?),
+        };
+        if min > max {
+            return Err(format!("{s:?}: the finest resolution comes first"));
+        }
+        Ok(Self { min, max })
+    }
+}
+
 /// What varies between templates of Refined packs
 pub struct Options {
     /// What instances name the template by, e.g. `refined-ste-8.0-ngc`
@@ -22,7 +54,7 @@ pub struct Options {
     /// The terrain's deepest level: 12 for NGC (1.0m), 13 for RVCT (0.5m)
     pub terrain_leaf_level: i32,
     /// The terrain's leaf texture resolution in meters
-    pub leaf_texture_resolution: f64,
+    pub leaf_texture_resolution: LeafTextureResolution,
     /// As packs' metadata gives it, e.g. `8.0`
     pub refined_tp_version: String,
 }
@@ -490,8 +522,8 @@ fn terrain_layer(options: &Options, mut properties: Value) -> TemplateLayer {
     properties["capture_sensor"] = json!("ELECTRO_OPTICAL");
     properties["geometry_model"] = json!("BARE_EARTH");
     properties["texture_features"] = json!(["owt_lulc"]);
-    properties["max_leaf_texture_resolution"] = json!(options.leaf_texture_resolution);
-    properties["min_leaf_texture_resolution"] = json!(options.leaf_texture_resolution);
+    properties["max_leaf_texture_resolution"] = json!(options.leaf_texture_resolution.max);
+    properties["min_leaf_texture_resolution"] = json!(options.leaf_texture_resolution.min);
     let colors: BTreeMap<String, String> =
         toml::from_str(LULC_COLORS).expect("The lulc colors parse");
     let colors: BTreeMap<u8, String> = colors
@@ -584,7 +616,7 @@ mod tests {
             id: "refined-ste-8.0-ngc".to_string(),
             name: "Refined STE 3D Terrain Pack 8.0 (NGC)".to_string(),
             terrain_leaf_level: 12,
-            leaf_texture_resolution: 1.0,
+            leaf_texture_resolution: "1.0".parse().unwrap(),
             refined_tp_version: "8.0".to_string(),
         }
     }
@@ -648,12 +680,24 @@ mod tests {
     fn terrain_has_the_leaf_level_and_resolution_given() {
         let mut rvct = ngc();
         rvct.terrain_leaf_level = 13;
-        rvct.leaf_texture_resolution = 0.5;
+        rvct.leaf_texture_resolution = "0.5".parse().unwrap();
         let template = template(&rvct, &data_model()).unwrap();
         let terrain = layer(&template, "terrain");
         assert_eq!(terrain["sourceS2ContentMaxLevel"], 13);
         let properties = &terrain["tilesetMetadata"]["properties"];
         assert_eq!(properties["max_leaf_texture_resolution"], 0.5);
+        assert_eq!(properties["min_leaf_texture_resolution"], 0.5);
+
+        // OWT-O: coarser leaf textures away from extracted sources
+        let mut owt_o = rvct;
+        owt_o.leaf_texture_resolution = "0.5..1.0".parse().unwrap();
+        let template = super::template(&owt_o, &data_model()).unwrap();
+        let properties = &layer(&template, "terrain")["tilesetMetadata"]["properties"];
+        assert_eq!(properties["min_leaf_texture_resolution"], 0.5);
+        assert_eq!(properties["max_leaf_texture_resolution"], 1.0);
+        for bad in ["1.0..0.5", "0", "-1", "a", "0.5..", "..1"] {
+            assert!(bad.parse::<LeafTextureResolution>().is_err(), "{bad}");
+        }
         assert_eq!(properties["data_model_version"], "05-18-2026_1_4b0edb70aa");
         assert_eq!(terrain["classRasters"]["lulc"]["colors"]["80"], "#0064c8");
 

@@ -23,7 +23,7 @@ The bundled Refined templates:
 | Template | dapper preset | Terrain leaf | Data model |
 | --- | --- | --- | --- |
 | `refined-ste-8.0-ngc` | `release-8.0-ngc` | S2 L12, 1.0m | Release 10.0.0 |
-| `refined-ste-8.0-owt-o` | `release-8.0-owt-o` | S2 L13, 0.5m | Release 10.0.0 |
+| `refined-ste-8.0-owt-o` | `release-8.0-owt-o` | S2 L13, 0.5m (1.0m away from extracted sources) | Release 10.0.0 |
 | `refined-ste-8.0-rvct` | `release-8.0` | S2 L13, 0.5m | Release 8.0.0 |
 
 Regenerate them with `just templates` (or `just template-ngc`, …). The
