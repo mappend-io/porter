@@ -1,8 +1,11 @@
 # Layer definitions
 
-Layer definitions must use identifier-friendly names (i.e. only alphanumeric,
-`-` and `_` symbols are allowed). Place layer definitions in a directory (or S3
-bucket), one definition per file.
+The layer config folder (`--layer-config-uri`, a directory or S3 prefix) holds a
+JSON file per layer definition, named after its layer: `my-layer.json` defines
+`my-layer`. Names use only letters, digits, `-` and `_`. The folder can also
+hold [instances of templates](#templates-and-instances), files that each define
+every layer of a dataset, named `{file}.{layer}`, and a `templates/` folder of
+templates.
 
 The layer definition describes how the virtual layer exposed by Porter should
 locate source content. To accomplish this, several key elements are necessary:
@@ -37,6 +40,13 @@ locate source content. To accomplish this, several key elements are necessary:
   package level, the packages' own geometric errors apply.
 - `tilesetExtensionsRequired`: Set to `["MAXAR_content_geojson"]` if exposing a
   vector dataset, otherwise leave it as an empty array
+- `tilesetExtensionsUsed`: Extensions the root tileset uses, besides
+  `MAXAR_grid`, which Porter adds: every tree it serves names its tiles' S2
+  cells.
+- `tilesetRootProperty`: The root tileset's `extensions` and `extras`, e.g.
+  terrain's `{ "extensions": { "VRICON_class": { … } } }`.
+- `version`: Any number. Changing it changes the layer's hash, so clients fetch
+  new tiles when the data under a layer changes.
 - `tilesetMetadata`, `tilesetSchema`: Optional. The root tileset's `metadata`
   and metadata `schema`, as a package's tileset has them. In the metadata,
   `{PROPERTIES_SCHEMA_URI}` is where `propertiesSchema` is served.
@@ -104,9 +114,6 @@ locate source content. To accomplish this, several key elements are necessary:
   glTF already carries it (see the bundled viewer's `lulc` option in
   [Usage](/guide/usage)).
 
-The remaining fields can be set as described in the sample below and are
-reserved for future use.
-
 A sample layer definition:
 
 ```json
@@ -155,13 +162,15 @@ A more complex layer that inlines referenced models:
 }
 ```
 
-A directory containing several layers. The layer identifier is derived from the
-filename without the `.json` suffix.
+A layer config folder with two layer definitions, an instance and a template:
 
 ```text
-$ ls /layers
-my-layer.json
-my-other-layer.json
+$ ls -R /layers
+my-layer.json          → my-layer
+my-other-layer.json    → my-other-layer
+my-dataset.json        → my-dataset.terrain, my-dataset.Population.BuildingPnt, …
+templates/
+  my-product.json      → a template my-dataset.json could name
 ```
 
 ## Tiles
@@ -181,6 +190,12 @@ tiles don't name their cells is served with its own root tile.
 Layers with `contentTransforms` build their content from the source, so Porter
 builds their tiles down to `sourceS2ContentMaxLevel`, or a transform's
 `tileLevel`.
+
+A layer's root tileset (`/{id}`) carries what the layer's definition says of the
+whole tileset: `tilesetRootProperty`, `tilesetMetadata` and `tilesetSchema`, as
+a package's tileset does. Having the schema at the root gives clients it for
+the metadata of the packages' tiles under it too. The root also declares
+`MAXAR_grid` (`{ "type": "s2" }`). See [the tileset's structure](/api/3d-tiles#structure).
 
 ### Heights
 
@@ -243,7 +258,14 @@ have (content type, F-codes, geometry types, data model version, and so on),
 and each vector layer's features' properties schema is served where that
 metadata's `propertiesSchemaUri` points, `{id}/{hash}/properties.schema.json`.
 What only a package can say (its token, dates, ids, whether it has models) is
-left out.
+left out. A point layer whose features can place models (`OWT_MDL`) marks it,
+and their rotation (`AOO`), in its properties schema.
+
+The point layers of buildings, bridge spans and bridge piers also serve
+[model bundles](/api/3d-tiles#model-bundles) at level 14: `/layers` gives them
+`modelBundles`. Their models are served as inlined model layers too
+(`Population.BuildingMdl`, `TransportationGround.BridgeSpanMdl`,
+`TransportationGround.BridgePierMdl`).
 
 - `template`: The template's id.
 - `sourceRoot`: The root of a pack, with `{CONTENT_ROOT_TOKEN}` for its package
@@ -279,3 +301,8 @@ improve response times.
 
 If a layer has never been accessed, or is a new layer entirely, it will be
 picked up right away.
+
+Instances are cached the same way, as are the templates they name: a change to
+an instance or to a template in `templates/` reaches its layers once the
+instance's cache entry expires. A template's layers change their hash when
+their definitions do, so clients fetch new tiles.

@@ -32,6 +32,7 @@ GET /layers
 | --- | --- | --- |
 | `type` | `string` | See [Endpoint types](#endpoint-types). |
 | `uri` | `string` | Absolute URL. |
+| `name` | `string?` | Tells endpoints of the same type apart, like a layer's class rasters (`lulc`). |
 
 ### Endpoint types
 
@@ -41,6 +42,7 @@ GET /layers
 | `ogc_api_features` | See [OGC API - Features](/api/ogc-api-features) |
 | `imagery_wmts_simple_jpg` | See [WMTS Simple Imagery](/api/wmts-simple-imagery) |
 | `elevation_mapzen_terrarium_rgb_png` | See [Mapzen Terrarium Elevation](/api/mapzen-terrarium-elevation) |
+| `classes_wmts_simple_png` | A class raster, like land cover, as WMTS Simple PNG tiles colored by class, named by the endpoint's `name`: `{uri}/{z}/{x}/{y}.png`. See `classRasters` in [Layer definitions](/guide/layer-definitions). |
 
 ## Example
 
@@ -49,8 +51,27 @@ GET /layers
 {
   "items": [
     {
+      "id": "my-dataset.Population.BuildingPnt",
+      "description": "My dataset: Population: Building points",
+      "sourceLayer": "Population/BuildingPnt",
+      "contentType": "VECTOR",
+      "instance": "my-dataset",
+      "modelBundles": { "level": 14 },
+      "endpoints": [
+        {
+          "type": "3d_tiles",
+          "uri": "http://localhost:3200/my-dataset.Population.BuildingPnt"
+        },
+        {
+          "type": "ogc_api_features",
+          "uri": "http://localhost:3200/features/collections/my-dataset.Population.BuildingPnt/items"
+        }
+      ]
+    },
+    {
       "id": "terrain",
       "description": "An example terrain layer",
+      "contentType": "MESH",
       "endpoints": [
         {
           "type": "3d_tiles",
@@ -63,20 +84,11 @@ GET /layers
         {
           "type": "imagery_wmts_simple_jpg",
           "uri": "http://localhost:3200/wmts/terrain"
-        }
-      ]
-    },
-    {
-      "id": "building_footprints",
-      "description": "An example feature layer",
-      "endpoints": [
-        {
-          "type": "3d_tiles",
-          "uri": "http://localhost:3200/building_footprints"
         },
         {
-          "type": "ogc_api_features",
-          "uri": "http://localhost:3200/features/collections/building_footprints/items"
+          "type": "classes_wmts_simple_png",
+          "name": "lulc",
+          "uri": "http://localhost:3200/wmts/terrain/lulc/d84f071aeb8e718a"
         }
       ]
     }

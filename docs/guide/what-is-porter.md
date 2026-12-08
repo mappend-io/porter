@@ -5,3 +5,5 @@ Porter is a 3D Tiles 1.1 tile server that exposes virtual tilesets backed by S3 
 It also transforms data on the fly to expose it via compatibility endpoints for non-3D Tiles consumers. Today, Mapzen Terrarium RGB elevation, WMTS Simple imagery layers and OGC API - Features are exposed.
 
 3D Tiles glTF content can also be transformed on the fly before it is sent to the consumer.
+
+Layers are described one by one, or, for a product with many layers, as an instance of a template: one file standing for a whole dataset. Porter bundles templates for OWT Refined terrain packs.

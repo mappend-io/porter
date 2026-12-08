@@ -6,6 +6,8 @@
 
 Porter needs at least one [layer definition](/guide/layer-definitions) to be useful. A layer definition describes where Porter can locate source content, what area it covers, etc.
 
+For a dataset of OWT Refined terrain packs, one [instance](/guide/layer-definitions#templates-and-instances) of a bundled template can stand for all its layers instead: terrain, every vector layer, and models. Its layers are named `{file}.{layer}`, like `my-dataset.terrain`.
+
 ### Run Porter
 
 ```bash
@@ -16,6 +18,7 @@ porter --base-url http://localhost:3200 --layer-config-uri file:///some/path/to/
 
 - Use the bundled CesiumJS viewer: http://localhost:3200/?layers=my-layer
 - Or MapLibreGL JS: http://localhost:3200/terrarium_viewer/my-layer
+- An instance's layers: http://localhost:3200/?layers=my-dataset.terrain,my-dataset.Population.BuildingMdl
 
 ### Use a 3D Tiles compatible tool to access the data
 
