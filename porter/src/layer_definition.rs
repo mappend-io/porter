@@ -467,6 +467,49 @@ impl LayerDefinition {
         }
     }
 
+    /// What Porter serves for a package that isn't there: a leaf tile for its
+    /// cell, so clients refine its parent to the cell's siblings that are.
+    /// Clients refining by replacement wait for every child of a tile to load
+    /// before drawing any of them, and a child that fails never loads.
+    /// Terrain draws the base globe's tile for the cell, when
+    /// `base_globe_has_tile`; other layers draw nothing there.
+    pub fn stand_in_package_tileset(
+        &self,
+        cell: s2::cellid::CellID,
+        heights: &CellHeights,
+        base_globe_has_tile: bool,
+    ) -> tiles3d::Tileset {
+        let (face, level, col, row) = face_level_col_row_from_cell_id(cell);
+        let (min, max) = heights.get(cell);
+        let content = (base_globe_has_tile
+            && self.base_globe_terrain_uri.is_some()
+            && self.source_s2_content_extension == "glb")
+            .then(|| tiles3d::Content {
+                uri: format!("../../bgc/{face}/{level}/{col}/{row}.glb"),
+                bounding_volume: None,
+                root_property: RootProperty::default(),
+            });
+        tiles3d::Tileset {
+            asset: tiles3d::Asset::default(),
+            extensions_required: self.tileset_extensions_required.clone(),
+            extensions_used: self.built_extensions_used(),
+            root_property: grid_tileset_root_property(),
+            geometric_error: 0.0,
+            root: tiles3d::Tile {
+                bounding_volume: s2_rect_to_region(
+                    &s2_token_to_s2_rect(&cell.to_token()),
+                    min,
+                    max,
+                ),
+                children: vec![],
+                content,
+                geometric_error: 0.0,
+                refine: None,
+                root_property: grid_root_property(cell, heights),
+            },
+        }
+    }
+
     /// The layer's extensions, and `MAXAR_grid` on the tiles Porter builds
     fn built_extensions_used(&self) -> Vec<String> {
         let mut used = self.tileset_extensions_used.clone();
@@ -969,6 +1012,39 @@ mod tests {
             child_uris(&layer.synthesize_s2_root(&CellHeights::default()))[0],
             "t/1/0/0/0.json"
         );
+    }
+
+    #[test]
+    fn missing_packages_stand_in_as_leaves() {
+        let package = s2::cellid::CellID::from_token("34694");
+        let vectors = tree_layer(serde_json::json!([]));
+        let stand_in = vectors.stand_in_package_tileset(package, &CellHeights::default(), true);
+        assert!(stand_in.root.children.is_empty());
+        assert_eq!(stand_in.root.geometric_error, 0.0);
+        // Vector layers have no base globe content
+        assert!(stand_in.root.content.is_none());
+        assert_eq!(
+            stand_in
+                .root
+                .root_property
+                .extensions
+                .as_ref()
+                .unwrap()
+                .pointer("/MAXAR_grid/index"),
+            Some(&serde_json::json!([106, 102]))
+        );
+
+        let mut terrain = tree_layer(serde_json::json!([]));
+        terrain.source_s2_content_extension = "glb".to_string();
+        terrain.base_globe_terrain_uri = Some("s3://bucket/globe.3tz".to_string());
+        let stand_in = terrain.stand_in_package_tileset(package, &CellHeights::default(), true);
+        assert_eq!(
+            stand_in.root.content.unwrap().uri,
+            "../../bgc/1/7/106/102.glb"
+        );
+        // Unless the base globe has no tile for the cell
+        let stand_in = terrain.stand_in_package_tileset(package, &CellHeights::default(), false);
+        assert!(stand_in.root.content.is_none());
     }
 
     #[test]

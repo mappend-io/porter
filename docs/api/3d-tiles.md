@@ -23,7 +23,7 @@ follow it from the root; the paths are relative to the server.
 | `/{layer_id}` | The root: a tile over the layer's coverage, whose content is the rest of the tree. It carries the layer's tileset metadata, metadata schema and extensions, and declares `MAXAR_grid`. | `max-age=24` |
 | `/{layer_id}/{hash}/tileset.json` | The top of the tree: a tile per S2 face the coverage touches. | `max-age=31536000, immutable` |
 | `/{layer_id}/{hash}/t/{face}/{level}/{col}/{row}.json` | A tile Porter builds, for an S2 cell above the package level: its height range (see [Heights](/guide/layer-definitions#heights)), its cell in `MAXAR_grid`, and its children. | `max-age=31536000, immutable` |
-| `/{layer_id}/{hash}/c/{token}/tileset.json` | A package's own tile for its cell, the top of the package's tiles, which can go as deep as the package does. | `max-age=31536000, immutable` |
+| `/{layer_id}/{hash}/c/{token}/tileset.json` | A package's own tile for its cell, the top of the package's tiles, which can go as deep as the package does. For a package that isn't there, a stand-in (see below). | `max-age=31536000, immutable`; a stand-in `max-age=60` |
 | `/{layer_id}/{hash}/c/{token}/…` | Anything in the package, as it stores it: tile JSON, content, textures and models, still compressed for clients that accept the encoding. | `max-age=31536000, immutable` |
 | `/{layer_id}/{hash}/bgc/…` | Base globe content: terrain above the layer's content levels. | `max-age=31536000, immutable` |
 | `/{layer_id}/{hash}/properties.schema.json` | A vector layer's features' properties schema, where its metadata's `propertiesSchemaUri` points. | `max-age=31536000, immutable` |
@@ -35,6 +35,15 @@ or `version`, where its heights come from, or the tiles Porter builds), giving
 new tiles new URLs. The root names the current hash, so it's cached for 24
 seconds only, and clients follow a new hash within about that long. 404s are
 cached for a minute (`max-age=60`).
+
+A layer's coverage can name cells some of whose packages aren't there. For
+those, `c/{token}/tileset.json` is a stand-in rather than a 404: a tile for the
+package's cell, with no children and a geometric error of 0, whose content is
+the base globe's tile for the cell (`../../bgc/…`) in terrain layers with a
+base globe, and none otherwise. Clients that refine by replacement draw a
+tile's children only once all of them have loaded, so a 404 would keep the
+package's siblings from being drawn. Stand-ins are cached for a minute, like
+404s, so a package added later is served soon.
 
 Layers with content transforms are built differently below the package level:
 Porter builds their tiles too, down to the content level or the transform's

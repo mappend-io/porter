@@ -63,13 +63,18 @@ fn rewrite_tile_uris_relative_to_root(
 /// tileset Porter serves at the package root, `c/{token}/tileset.json`, for a
 /// package whose tileset is at `root_tileset_uri`. The tile is found by its
 /// `MAXAR_grid` cell, through the package's external tilesets. A package
-/// whose tiles don't name their cells is served with its own root.
+/// whose tiles don't name their cells is served with its own root. `None` if
+/// there's no package there.
 pub async fn get_package_tileset(
     resource_loader: ResourceLoader,
     root_tileset_uri: &UriAbsoluteStr,
     cell: CellID,
-) -> Result<tiles3d::Tileset> {
-    let bytes = resource_loader.read_async(root_tileset_uri).await?;
+) -> Result<Option<tiles3d::Tileset>> {
+    let bytes = match resource_loader.read_async(root_tileset_uri).await {
+        Ok(bytes) => bytes,
+        Err(e) if e.is_not_found() => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
     let root_tileset = serde_json::from_slice::<tiles3d::Tileset>(&bytes)?;
 
     let Some((mut tile, tile_base_uri)) = find_cell_tile(
@@ -80,7 +85,7 @@ pub async fn get_package_tileset(
     )
     .await?
     else {
-        return Ok(root_tileset);
+        return Ok(Some(root_tileset));
     };
 
     // The tile may come from an external tileset elsewhere in the package,
@@ -88,10 +93,10 @@ pub async fn get_package_tileset(
     // Served from the package root, they are 1/8/212/204.json.
     rewrite_tile_uris_relative_to_root(&mut tile, &tile_base_uri, root_tileset_uri)?;
 
-    Ok(tiles3d::Tileset {
+    Ok(Some(tiles3d::Tileset {
         root: tile,
         ..root_tileset
-    })
+    }))
 }
 
 /// The S2 cell a tile names in its `MAXAR_grid` extension, if any
@@ -273,7 +278,7 @@ mod tests {
         (dir, uri)
     }
 
-    async fn package_tileset(uri: &str) -> Result<tiles3d::Tileset> {
+    async fn package_tileset(uri: &str) -> Result<Option<tiles3d::Tileset>> {
         let loader = ResourceLoader::new(ResourceLoaderConfig::default()).await;
         get_package_tileset(
             loader,
@@ -354,7 +359,7 @@ mod tests {
 
         let tileset = package_tileset(&uri).await;
         std::fs::remove_dir_all(&dir).unwrap();
-        let tileset = tileset.unwrap();
+        let tileset = tileset.unwrap().unwrap();
 
         assert_eq!(
             maxar_grid_cell(&tileset.root),
@@ -395,7 +400,7 @@ mod tests {
         );
         let tileset = package_tileset(&uri).await;
         std::fs::remove_dir_all(&dir).unwrap();
-        let tileset = tileset.unwrap();
+        let tileset = tileset.unwrap().unwrap();
         assert_eq!(tileset.root.content.unwrap().uri, "1/7/106/102.glb");
         assert_eq!(
             tileset.root.children[0].content.as_ref().unwrap().uri,
@@ -418,15 +423,17 @@ mod tests {
         );
         let tileset = package_tileset(&uri).await;
         std::fs::remove_dir_all(&dir).unwrap();
-        assert_eq!(tileset.unwrap().root.content.unwrap().uri, "model.glb");
+        assert_eq!(
+            tileset.unwrap().unwrap().root.content.unwrap().uri,
+            "model.glb"
+        );
     }
 
     #[tokio::test]
-    async fn missing_packages_are_not_found() {
-        let error = package_tileset("file:///nowhere/product_package_34694/tileset.json")
+    async fn missing_packages_have_no_tileset() {
+        let tileset = package_tileset("file:///nowhere/product_package_34694/tileset.json")
             .await
-            .unwrap_err();
-        let error = error.downcast_ref::<resource_io::Error>().unwrap();
-        assert_eq!(read_error_status(error), axum::http::StatusCode::NOT_FOUND);
+            .unwrap();
+        assert!(tileset.is_none());
     }
 }

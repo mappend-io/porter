@@ -41,12 +41,18 @@ const HIGHEST_SURFACE: f64 = 9_000.0;
 // global base globe down to L7, which is 131k
 const MAX_CACHED_TILES: u64 = 300_000;
 
-/// A base globe tile: its height range, and its external tileset if any
+/// A base globe tile: its height range, its external tileset if any, and
+/// whether it has content of its own
 struct GridTile {
     /// None where the base globe's range is nowhere the Earth's surface is
     heights: Option<(f64, f64)>,
     external: Option<String>,
+    content: bool,
 }
+
+/// External tilesets followed looking for a cell's tile: more than a base
+/// globe nests, so a cycle of them ends
+const MAX_FILES: usize = 32;
 
 /// The tiles of one of the base globe's tileset files, by cell
 type GridTiles = HashMap<CellID, GridTile>;
@@ -74,14 +80,9 @@ impl BaseGlobeHeights {
     pub async fn range(&self, base_globe_uri: &str, cell: CellID) -> Result<Option<(f64, f64)>> {
         let mut file = format!("{base_globe_uri}/tileset.json");
         let mut best = None;
-        loop {
+        for _ in 0..MAX_FILES {
             let tiles = self.tiles(&file).await?;
-            // The cell's ancestors (or itself) in this file, deepest first
-            let mut in_file = (0..=cell.level())
-                .rev()
-                .map(|level| cell.parent(level))
-                .filter_map(|ancestor| tiles.get(&ancestor).map(|tile| (ancestor, tile)))
-                .peekable();
+            let mut in_file = ancestors_in(&tiles, cell).peekable();
             let Some(&(found_cell, tile)) = in_file.peek() else {
                 return Ok(best);
             };
@@ -94,6 +95,29 @@ impl BaseGlobeHeights {
                 _ => return Ok(best),
             }
         }
+        Ok(best)
+    }
+
+    /// Whether the base globe at `base_globe_uri` has a tile with content for
+    /// `cell` itself, not only for an ancestor. Fails only if the base globe
+    /// couldn't be read.
+    pub async fn has_tile(&self, base_globe_uri: &str, cell: CellID) -> Result<bool> {
+        let mut file = format!("{base_globe_uri}/tileset.json");
+        for _ in 0..MAX_FILES {
+            let tiles = self.tiles(&file).await?;
+            let Some((found_cell, tile)) = ancestors_in(&tiles, cell).next() else {
+                return Ok(false);
+            };
+            if found_cell == cell && tile.content {
+                return Ok(true);
+            }
+            // The cell's own tile may be an external tileset's root
+            match &tile.external {
+                Some(external) => file = external.clone(),
+                None => return Ok(false),
+            }
+        }
+        Ok(false)
     }
 
     async fn tiles(&self, uri: &str) -> Result<Arc<GridTiles>> {
@@ -106,6 +130,14 @@ impl BaseGlobeHeights {
             .await
             .map_err(|e| anyhow::anyhow!("{e:#}"))
     }
+}
+
+/// The tiles in a file for `cell` or its ancestors, deepest first
+fn ancestors_in(tiles: &GridTiles, cell: CellID) -> impl Iterator<Item = (CellID, &GridTile)> {
+    (0..=cell.level())
+        .rev()
+        .map(move |level| cell.parent(level))
+        .filter_map(|ancestor| tiles.get(&ancestor).map(|tile| (ancestor, tile)))
 }
 
 /// The tiles in a base globe tileset file that name their cell and have a
@@ -157,11 +189,16 @@ fn collect_grid_tiles(tile: &tiles3d::Tile, base: &UriAbsoluteStr, tiles: &mut G
             .filter(|content| content.uri.ends_with(".json"))
             .and_then(|content| UriReferenceStr::new(&content.uri).ok())
             .map(|uri| uri.resolve_against(base).to_string());
+        let content = tile
+            .content
+            .as_ref()
+            .is_some_and(|content| !content.uri.ends_with(".json"));
         tiles.insert(
             cell,
             GridTile {
                 heights: surface_range(region[4], region[5]),
                 external,
+                content,
             },
         );
     }
@@ -281,8 +318,11 @@ mod tests {
         face_root["children"] = json!([l3]);
         write("1/0/0/0.json", tileset(face_root));
         let mut l6 = tile(6, 53, 51, -1084.0, 3886.0);
-        l6["children"] = json!([tile(7, 106, 102, -58.0, 1392.0)]);
+        let mut l7_tile = tile(7, 106, 102, -58.0, 1392.0);
+        l7_tile["content"] = json!({ "uri": "../../../1/7/106/102.glb" });
+        l6["children"] = json!([l7_tile]);
         let mut l4_root = tile(4, 13, 12, -3000.0, 3900.0);
+        l4_root["content"] = json!({ "uri": "../../../1/4/13/12.glb" });
         l4_root["children"] = json!([l6]);
         write("1/4/13/12.json", tileset(l4_root));
 
@@ -319,13 +359,34 @@ mod tests {
         // Another face, with no tile at all
         assert_eq!(range("1").await, None);
 
+        // Tiles with content of their own, for the cell itself
+        let has_tile = |cell: CellID| {
+            let heights = heights.clone();
+            let base = base.clone();
+            async move { heights.has_tile(&base, cell).await.unwrap() }
+        };
+        assert!(has_tile(l7).await);
+        // An external tileset's root: the L4 tile in the face's file is a
+        // reference to it
+        assert!(has_tile(l7.parent(4)).await);
+        // In the base globe without content, deeper, or not at all
+        assert!(!has_tile(l7.parent(6)).await);
+        assert!(!has_tile(l7.parent(3)).await);
+        assert!(!has_tile(l7.child_begin()).await);
+        assert!(!has_tile(CellID::from_token("1")).await);
+
         // A base globe that isn't there gives no heights; it doesn't fail
         let missing = heights
             .range("file:///nowhere/terrain.3tz", l7)
             .await
             .unwrap();
+        let missing_tile = heights
+            .has_tile("file:///nowhere/terrain.3tz", l7)
+            .await
+            .unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(missing, None);
+        assert!(!missing_tile);
     }
 
     #[test]

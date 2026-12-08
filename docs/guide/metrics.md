@@ -35,6 +35,8 @@ these metrics.
   source data
 - `porter_package_tilesets_total`: Packages' tiles for their cells served at
   `c/{token}/tileset.json`, the tops of the packages' own tiles
+- `porter_package_stand_ins_total`: Stand-ins served at `c/{token}/tileset.json`
+  for packages that aren't there
 - `porter_low_res_globe_passthrough_tiles_total`: Payloads served from a
   layer's `baseGlobeTerrainUri` backfill
 - `porter_archive_entry_passthrough_total`: Payloads sent with their archive

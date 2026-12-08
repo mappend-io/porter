@@ -19,9 +19,12 @@ pub async fn cache_forever(req: Request<Body>, next: Next) -> impl IntoResponse 
 // Only successful responses are cacheable for long. Missing data is a real
 // answer, cached briefly so repeated requests for an area without data don't
 // each go back to the source. Other errors can come from transient source
-// failures, and must not stick in clients or CDNs.
+// failures, and must not stick in clients or CDNs. A successful response that
+// says how long it's cached keeps that: it stands in for something that may
+// change.
 fn set_cache_control(res: &mut Response, cacheable: &'static str) {
     let value = match res.status() {
+        status if status.is_success() && res.headers().contains_key(CACHE_CONTROL) => return,
         status if status.is_success() => cacheable,
         StatusCode::NOT_FOUND => "public, max-age=60",
         _ => "no-store",
@@ -74,6 +77,10 @@ mod tests {
             .route("/ok", get(|| async { "tile" }))
             .route("/missing", get(|| async { StatusCode::NOT_FOUND }))
             .route(
+                "/stand-in",
+                get(|| async { ([(CACHE_CONTROL, "public, max-age=60")], "tile") }),
+            )
+            .route(
                 "/failed",
                 get(|| async { StatusCode::INTERNAL_SERVER_ERROR }),
             )
@@ -91,5 +98,7 @@ mod tests {
         );
         assert_eq!(cache_control("/missing").await, "public, max-age=60");
         assert_eq!(cache_control("/failed").await, "no-store");
+        // Its own, for a response standing in for something that may change
+        assert_eq!(cache_control("/stand-in").await, "public, max-age=60");
     }
 }

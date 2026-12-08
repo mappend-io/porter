@@ -246,7 +246,7 @@ pub struct GetContentToplevelPaths {
 pub async fn get_content_toplevel(
     State(app_state): State<AppState>,
     Path(paths): Path<GetContentToplevelPaths>,
-) -> Result<Json<tiles3d::Tileset>, StatusCode> {
+) -> Result<Response, StatusCode> {
     let layer_def = app_state
         .get_layer_definition(&paths.id)
         .await
@@ -255,21 +255,21 @@ pub async fn get_content_toplevel(
         .package_tileset_uri(&paths.token)
         .ok_or(StatusCode::NOT_FOUND)?;
     let uri = UriAbsoluteStr::new(&content_root).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let cell = s2::cellid::CellID::from_token(&paths.token);
 
-    let tileset = get_package_tileset(
-        app_state.resource_loader.clone(),
-        uri,
-        s2::cellid::CellID::from_token(&paths.token),
-    )
-    .await
-    .map_err(|e| match e.downcast_ref::<resource_io::Error>() {
-        Some(e) => read_error_status(e),
-        // The package's tileset JSON isn't a tileset
-        None => {
-            tracing::warn!("Package tileset {content_root} failed: {e:#}");
-            StatusCode::BAD_GATEWAY
-        }
-    })?;
+    let tileset = get_package_tileset(app_state.resource_loader.clone(), uri, cell)
+        .await
+        .map_err(|e| match e.downcast_ref::<resource_io::Error>() {
+            Some(e) => read_error_status(e),
+            // The package's tileset JSON isn't a tileset
+            None => {
+                tracing::warn!("Package tileset {content_root} failed: {e:#}");
+                StatusCode::BAD_GATEWAY
+            }
+        })?;
+    let Some(tileset) = tileset else {
+        return stand_in_package_tileset(&app_state, &layer_def, cell).await;
+    };
     // The package says its features' properties schema is beside its
     // archive, which isn't served: point it at the layer's
     let mut tileset = tileset;
@@ -284,7 +284,36 @@ pub async fn get_content_toplevel(
     }
     counter!("porter_package_tilesets_total").increment(1);
 
-    Ok(Json(tileset))
+    Ok(Json(tileset).into_response())
+}
+
+/// For a package that isn't there (see
+/// `LayerDefinition::stand_in_package_tileset`). Cached as briefly as a 404,
+/// so a package added later is served soon.
+async fn stand_in_package_tileset(
+    app_state: &AppState,
+    layer_def: &crate::layer_definition::LayerDefinition,
+    cell: s2::cellid::CellID,
+) -> Result<Response, StatusCode> {
+    let heights = app_state.cell_heights(layer_def, vec![cell]).await?;
+    let base_globe_has_tile = match &layer_def.base_globe_terrain_uri {
+        Some(base_globe_uri) => app_state
+            .base_globe_heights
+            .has_tile(base_globe_uri, cell)
+            .await
+            .map_err(|e| {
+                tracing::warn!("Base globe {base_globe_uri} failed: {e:#}");
+                StatusCode::BAD_GATEWAY
+            })?,
+        None => false,
+    };
+    counter!("porter_package_stand_ins_total").increment(1);
+    let tileset = layer_def.stand_in_package_tileset(cell, &heights, base_globe_has_tile);
+    Ok((
+        [(header::CACHE_CONTROL, "public, max-age=60")],
+        Json(tileset),
+    )
+        .into_response())
 }
 
 #[derive(Deserialize)]

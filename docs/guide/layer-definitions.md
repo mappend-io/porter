@@ -180,8 +180,16 @@ one per S2 cell that the coverage tokens touch. From the package level down,
 a layer's tiles are its packages' own: Porter serves each package's tile for
 its cell at `c/{token}/tileset.json`, and everything under it as stored. Bounding
 volumes, geometric errors and how deep the tiles go all come from the package,
-so packages can stop at different levels (L10 in one, L15 in another), and a
-package that isn't there is a 404.
+so packages can stop at different levels (L10 in one, L15 in another).
+
+Coverage can be wider than the packages: a dataset that covers part of a face
+can list the whole face. For a package that isn't there, Porter serves a
+stand-in: a tile for its cell with no children, drawing the base globe's tile
+for the cell in terrain layers and nothing in others. A 404 there would hold
+back more than the missing package: clients that refine by replacement, like
+CesiumJS, draw a tile's children only once all of them have loaded, so the
+package's loaded siblings would never be drawn. Stand-ins are cached for a
+minute, like 404s, so a package added later is served soon.
 
 Porter finds a package's tile for its cell by the `MAXAR_grid` extension on its
 tiles, reading only the external tilesets on the way to it. A package whose
