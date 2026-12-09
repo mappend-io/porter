@@ -1,10 +1,22 @@
 import { defineConfig } from 'vitepress'
 
+// `bun run export` (DOCS_EXPORT=1, then export.ts) builds the docs to hand
+// round instead, in .vitepress/export (CI uploads it as an artifact, zipped):
+// pages to open from disk, with no server: plain pages (VitePress's MPA mode:
+// no client-side routing, which goes by the address and finds no page at a
+// file:// one), linked as .html files, their addresses made relative after.
+// Without what needs the client side: dark mode and the page's outline.
+const EXPORT = process.env.DOCS_EXPORT === '1'
+
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   title: "Porter",
   description: "3D Tiles streaming service",
-  base: '/porter/',
+  base: EXPORT ? '/' : '/porter/',
+  outDir: EXPORT ? '.vitepress/export' : '.vitepress/dist',
+  mpa: EXPORT,
+  // Exported, light only: switching needs the client side
+  appearance: !EXPORT,
   ignoreDeadLinks: true,
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config

@@ -51,6 +51,21 @@ jobs:
       - name: Build
         run: bun run build
 
+      # The docs to hand round, to open from disk with no server: the
+      # artifact's a zip of their pages (unzipped, open index.html)
+      - name: Export
+        run: bun run export
+
+      - id: export
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload exported docs
+        uses: actions/upload-artifact@v4
+        with:
+          name: porter-docs-${{ steps.export.outputs.short }}
+          path: docs/.vitepress/export/
+          if-no-files-found: error
+
       - name: Configure Pages
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: actions/configure-pages@v5
