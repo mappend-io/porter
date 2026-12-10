@@ -1,8 +1,8 @@
 use anyhow::{Context, Result, bail};
 use bytes::{BufMut, Bytes, BytesMut};
 use futures::future::join_all;
+use resource_io::cpu;
 use source_cache::present;
-use tokio::task::spawn_blocking;
 use warp::{apply_elevation_warp_from_source, elevation_pixel_st_table};
 
 pub use classes::*;
@@ -146,7 +146,7 @@ pub async fn read_content_raster_s2_from_lerc_zstd_tif(
 
     // Parse and decode on the blocking pool
     let tif_uri_owned = tif_uri.to_string();
-    spawn_blocking(move || {
+    cpu::run(move || {
         let reader = tiff_reader::TiffFile::from_bytes(tif_bytes.to_vec())
             .with_context(|| format!("Could not open TIFF at {tif_uri_owned}"))?;
 
@@ -246,7 +246,7 @@ pub async fn read_content_raster_s2_from_terrarium_rgb_png(
         );
     }
 
-    spawn_blocking(move || {
+    cpu::run(move || {
         // Allocate the output buffer the decoder expects and read one frame.
         let mut raw = vec![
             0u8;
@@ -428,7 +428,7 @@ pub async fn build_terrarium_rgb_tile(
 
     // Make output image, our warp target
     let index = *index;
-    spawn_blocking(move || {
+    cpu::run(move || {
         let mut output_raster = make_mapzen_elevation_raster_for_tile(&index);
         output_raster.data.fill(encode_elevation_to_mapzen_rgb(0.0));
 
@@ -539,7 +539,7 @@ pub async fn build_simple_wmts_imagery_tile(
 
     // Make output image, our warp target
     let index = *index;
-    spawn_blocking(move || {
+    cpu::run(move || {
         let mut output_raster = make_wmts_simple_imagery_raster_for_tile(&index);
         output_raster.data.fill(glam::u8vec3(0, 0, 0));
 
@@ -627,7 +627,7 @@ pub async fn read_content_raster_s2_imagery(
         .with_context(|| format!("Could not parse tif sidecar at {sidecar_uri}"))?;
 
     // Decode on the blocking pool, it's the bulk of an imagery tile's work
-    spawn_blocking(move || {
+    cpu::run(move || {
         let imagery_decode::RgbImage {
             width,
             height,

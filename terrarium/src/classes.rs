@@ -5,7 +5,7 @@
 use anyhow::{Context, Result, bail};
 use bytes::{BufMut, Bytes, BytesMut};
 use futures::future::join_all;
-use tokio::task::spawn_blocking;
+use resource_io::cpu;
 
 use super::{
     MapzenTileIndex, RasterSourceCache, face_level_col_row_from_cell_id, gd_rect_to_s2_coverage,
@@ -82,7 +82,7 @@ pub async fn read_content_raster_s2_from_class_png(
 
     // Decode on the blocking pool, a source is millions of pixels
     let png_uri_owned = png_uri.to_string();
-    spawn_blocking(move || {
+    cpu::run(move || {
         let decoder = png::Decoder::new(Cursor::new(png_bytes));
         let mut reader = decoder
             .read_info()
@@ -292,7 +292,7 @@ pub async fn build_simple_wmts_class_tile(
 
     let index = *index;
     let colors = *colors;
-    spawn_blocking(move || {
+    cpu::run(move || {
         let mut output_raster = make_wmts_simple_class_raster_for_tile(&index);
 
         let target_st = PixelStTable::new(

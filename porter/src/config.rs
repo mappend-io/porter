@@ -32,6 +32,12 @@ pub struct Config {
     #[arg(long, env = "METRICS_LISTEN_ADDR")]
     pub metrics_listen_addr: Option<String>,
 
+    /// About how many CPU cores to use at once, for serving requests and for
+    /// the work behind them (decoding, decompressing, building models). All
+    /// of them if not given. Not a hard limit: use a container's CPU limit for one
+    #[arg(long, env = "PORTER_CPUS")]
+    pub cpus: Option<std::num::NonZeroUsize>,
+
     /// Location of layer configuration JSON documents
     #[arg(long, env = "LAYER_CONFIG_URI")]
     pub layer_config_uri: String,

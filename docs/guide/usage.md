@@ -46,6 +46,8 @@ Options:
           Allow CORS from a specific origin, or "*" for any [env: CORS_ORIGIN=]
       --metrics-listen-addr <METRICS_LISTEN_ADDR>
           Prometheus metrics listen address [env: METRICS_LISTEN_ADDR=]
+      --cpus <CPUS>
+          About how many CPU cores to use at once, for serving requests and for the work behind them (decoding, decompressing, building models). All of them if not given. Not a hard limit: use a container's CPU limit for one [env: PORTER_CPUS=]
       --layer-config-uri <LAYER_CONFIG_URI>
           Location of layer configuration JSON documents [env: LAYER_CONFIG_URI=]
       --layer-definition-ttl <LAYER_DEFINITION_TTL>
@@ -221,6 +223,22 @@ Note that while options may be provided several ways, the precedence is
 - Explicit command line options
 - Environment variables
 - `.env` variables
+
+## CPU use
+
+Porter uses every CPU core available to it when it has the work: a thread per
+core serves requests, and the CPU-heavy work behind them (decoding rasters,
+decompressing archive entries, parsing and building models) runs on as many
+cores at once.
+
+`--cpus` (or `PORTER_CPUS`) sets about how many cores it uses instead, e.g.
+to share a machine: that many threads serve requests, and no more than that
+many CPU-heavy jobs run at once, the rest waiting their turn. Requests aren't
+refused, only slower under load. Reads from files and S3 aren't counted, so it
+is a target rather than a hard limit: building model tiles from warm caches
+kept 2.1 cores busy with `--cpus 2`, 4.4 with `--cpus 4`, and 22 of 32
+without it. For a hard limit, give the container one (`docker run --cpus`, a
+Kubernetes CPU limit); Porter then sizes itself to that.
 
 ## Bundled CesiumJS viewer
 

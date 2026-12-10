@@ -90,7 +90,7 @@ pub async fn entry_response(
     let bytes = if entry.compression_method == METHOD_STORED {
         entry.data
     } else {
-        tokio::task::spawn_blocking(move || entry.decompress())
+        resource_io::cpu::run(move || entry.decompress())
             .await
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?

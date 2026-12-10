@@ -1707,6 +1707,7 @@ dependencies = [
  "bytes",
  "gltf_types",
  "iri-string",
+ "resource_io",
  "serde_json",
  "tokio",
 ]

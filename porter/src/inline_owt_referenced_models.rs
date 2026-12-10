@@ -116,7 +116,7 @@ pub(crate) async fn source_placements(
                 Err(e) => return Err(read_error_status(&e)),
             };
             let geojson_uri = geojson_uri.to_owned();
-            tokio::task::spawn_blocking(move || parse_placements(&bytes, &geojson_uri))
+            resource_io::cpu::run(move || parse_placements(&bytes, &geojson_uri))
                 .await
                 .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
                 .map(Arc::new)
@@ -280,7 +280,7 @@ pub async fn tile_payload(
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let mut raw_doc = tokio::task::spawn_blocking(move || doc.to_gltf_types())
+    let mut raw_doc = resource_io::cpu::run(move || doc.to_gltf_types())
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -297,7 +297,7 @@ pub async fn tile_payload(
         }
     }
 
-    let bytes = tokio::task::spawn_blocking(move || gltf_io::write::create_glb(&raw_doc.0))
+    let bytes = resource_io::cpu::run(move || gltf_io::write::create_glb(&raw_doc.0))
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;

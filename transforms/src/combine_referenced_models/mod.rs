@@ -118,7 +118,7 @@ pub async fn combine_referenced_models(
 
     // Combine them (offloaded to blocking pool to avoid blocking Tokio runtime on large inputs)
     let references = referenced_models.to_vec();
-    let doc = tokio::task::spawn_blocking(move || {
+    let doc = resource_io::cpu::run(move || {
         combine_many_glbs(models, &references, combined_model_matrix)
     })
     .await
@@ -156,7 +156,7 @@ async fn read_many_models(
         inputs.push((key, bytes));
     }
 
-    let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let workers = resource_io::cpu::cpus();
     let chunk_size = inputs
         .len()
         .div_ceil(workers)
@@ -167,7 +167,7 @@ async fn read_many_models(
         let chunk = inputs.split_off(inputs.len().saturating_sub(chunk_size));
         let content_root_uri = content_root_uri.to_owned();
         let content_geojson_uri = content_geojson_uri.to_owned();
-        tasks.spawn_blocking(move || {
+        tasks.spawn(resource_io::cpu::run(move || {
             chunk
                 .into_iter()
                 .map(|(uri, bytes)| {
@@ -184,12 +184,15 @@ async fn read_many_models(
                     Ok((uri, converted))
                 })
                 .collect::<Result<Vec<_>>>()
-        });
+        }));
     }
 
     let mut documents = BTreeMap::new();
     while let Some(result) = tasks.join_next().await {
-        let parsed = result.map_err(|e| anyhow::anyhow!("spawn_blocking failed: {}", e))??;
+        // The task waiting on the work, then the work itself
+        let parsed = result
+            .and_then(|work| work)
+            .map_err(|e| anyhow::anyhow!("spawn_blocking failed: {}", e))??;
         documents.extend(parsed);
     }
 

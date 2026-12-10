@@ -233,7 +233,7 @@ impl ResourceLoader {
         }
 
         // Decompress on the blocking pool to avoid blocking the Tokio runtime
-        tokio::task::spawn_blocking(move || entry.decompress())
+        crate::cpu::run(move || entry.decompress())
             .await
             .map_err(|e| Error::Decompression(format!("Tokio spawn_blocking failed: {}", e)))?
     }
@@ -645,7 +645,7 @@ fn unsupported_scheme(scheme: &str) -> Error {
 async fn decompress_entries(
     mut entries: Vec<(UriAbsoluteString, ArchiveEntry)>,
 ) -> Vec<(UriAbsoluteString, Result<Bytes, Error>)> {
-    let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let workers = crate::cpu::cpus();
     let chunk_size = entries
         .len()
         .div_ceil(workers)
@@ -657,29 +657,33 @@ async fn decompress_entries(
     while !entries.is_empty() {
         let chunk = entries.split_off(entries.len().saturating_sub(chunk_size));
         let uris: Vec<_> = chunk.iter().map(|(uri, _)| uri.clone()).collect();
-        let handle = tasks.spawn_blocking(move || {
+        let handle = tasks.spawn(crate::cpu::run(move || {
             chunk
                 .into_iter()
                 .map(|(uri, entry)| (uri, entry.decompress()))
                 .collect::<Vec<_>>()
-        });
+        }));
         task_uris.insert(handle.id(), uris);
     }
 
     let mut results = vec![];
     while let Some(result) = tasks.join_next_with_id().await {
-        match result {
-            Ok((_, decompressed)) => results.extend(decompressed),
-            Err(e) => {
-                for uri in task_uris.remove(&e.id()).unwrap_or_default() {
-                    results.push((
-                        uri,
-                        Err(Error::Decompression(format!(
-                            "Tokio spawn_blocking failed: {e}"
-                        ))),
-                    ));
-                }
+        // The task waiting on the work, then the work itself
+        let (id, failure) = match result {
+            Ok((_, Ok(decompressed))) => {
+                results.extend(decompressed);
+                continue;
             }
+            Ok((id, Err(e))) => (id, e),
+            Err(e) => (e.id(), e),
+        };
+        for uri in task_uris.remove(&id).unwrap_or_default() {
+            results.push((
+                uri,
+                Err(Error::Decompression(format!(
+                    "Tokio spawn_blocking failed: {failure}"
+                ))),
+            ));
         }
     }
     results

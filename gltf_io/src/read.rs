@@ -8,7 +8,7 @@ pub async fn read_model(
 ) -> Result<gltf_types::Document> {
     // Deserialize the json structure (offloaded to blocking pool)
     let model_uri = model_uri.to_owned();
-    tokio::task::spawn_blocking(move || parse_model(bytes, &model_uri))
+    resource_io::cpu::run(move || parse_model(bytes, &model_uri))
         .await
         .map_err(|e| anyhow::anyhow!("spawn_blocking failed: {}", e))?
 }

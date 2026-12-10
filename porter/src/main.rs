@@ -49,16 +49,28 @@ pub mod viewer;
 #[cfg(feature = "embedded-viewer")]
 pub mod terrarium_viewer;
 
-#[tokio::main]
-async fn main() -> Result<()> {
+fn main() -> Result<()> {
     // Slurp from .env
     dotenvy::dotenv().ok();
 
     // Load config
     let config = Config::load();
 
+    // --cpus: that many threads serving requests, and that much CPU-heavy
+    // work at once behind them. Otherwise, every core.
+    let mut runtime = tokio::runtime::Builder::new_multi_thread();
+    runtime.enable_all();
+    if let Some(cpus) = config.cpus {
+        resource_io::cpu::set_cpus(cpus.get());
+        runtime.worker_threads(cpus.get());
+    }
+    runtime.build()?.block_on(serve(config))
+}
+
+async fn serve(config: Config) -> Result<()> {
     // Setup logging
     logging::setup_logging(&config.log_level, config.pretty_log);
+    info!("Using {} CPU cores", resource_io::cpu::cpus());
 
     // Setup metrics listener
     let metrics_addr: Option<std::net::SocketAddr> = config

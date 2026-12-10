@@ -8,6 +8,7 @@ pub mod archive_entry;
 pub mod archive_index;
 pub mod archive_writer;
 pub mod caching_range_reader;
+pub mod cpu;
 pub mod error;
 pub mod file_range_reader;
 pub mod range_reader;

@@ -245,7 +245,7 @@ impl ArchiveIndex {
                 .await?
         };
 
-        tokio::task::spawn_blocking(move || {
+        crate::cpu::run(move || {
             Ok(ArchiveIndex::from_sorted_entries(
                 bytemuck::allocation::pod_collect_to_vec(&raw_bytes),
                 Some(local_header_offset),
