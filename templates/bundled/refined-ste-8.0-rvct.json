@@ -371,7 +371,7 @@
         "description": "Terrain",
         "elevationRasterContent": "dtm/{FACE}/{LEVEL}/{COL}/{ROW}.tif",
         "imageryRasterContent": "imagery/{FACE}/{LEVEL}/{COL}/{ROW}.jpg",
-        "rootGeometricError": 131072.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "glb",
         "sourceS2ContentMaxLevel": 13,
         "sourceS2ContentMinLevel": 7,
@@ -515,7 +515,7 @@
           ],
           "semantic": "GB013_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -642,7 +642,7 @@
           ],
           "semantic": "GA065_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -745,7 +745,7 @@
           ],
           "semantic": "OT004_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -854,7 +854,7 @@
           ],
           "semantic": "GC035_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -957,7 +957,7 @@
           ],
           "semantic": "GB015_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -1080,7 +1080,7 @@
           ],
           "semantic": "GB030_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -1189,7 +1189,7 @@
           ],
           "semantic": "GB030_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -1316,7 +1316,7 @@
           ],
           "semantic": "GB005_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -1443,7 +1443,7 @@
           ],
           "semantic": "GB005_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -1684,7 +1684,7 @@
           ],
           "semantic": "GB055_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -1925,7 +1925,7 @@
           ],
           "semantic": "GB055_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -2022,7 +2022,7 @@
           ],
           "semantic": "GB045_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -2143,7 +2143,7 @@
           ],
           "semantic": "GB075_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -2258,7 +2258,7 @@
           ],
           "semantic": "GB075_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -2385,7 +2385,7 @@
           ],
           "semantic": "AC020_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -2512,7 +2512,7 @@
           ],
           "semantic": "AC020_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -2635,7 +2635,7 @@
           ],
           "semantic": "AM020_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -2756,7 +2756,7 @@
           ],
           "semantic": "AF080_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -2891,7 +2891,7 @@
           ],
           "semantic": "AJ050_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -3024,7 +3024,7 @@
           ],
           "semantic": "AJ050_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -3121,7 +3121,7 @@
           ],
           "semantic": "FA000_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -3218,7 +3218,7 @@
           ],
           "semantic": "FA000_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -3315,7 +3315,7 @@
           ],
           "semantic": "FA002_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -3412,7 +3412,7 @@
           ],
           "semantic": "FA002_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -3515,7 +3515,7 @@
           ],
           "semantic": "AL030_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -3612,7 +3612,7 @@
           ],
           "semantic": "ZD030_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -3735,7 +3735,7 @@
           ],
           "semantic": "AL130_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -3844,7 +3844,7 @@
           ],
           "semantic": "AK120_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -3977,7 +3977,7 @@
           ],
           "semantic": "AL036_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -4110,7 +4110,7 @@
           ],
           "semantic": "AL036_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -4219,7 +4219,7 @@
           ],
           "semantic": "AL010_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -4322,7 +4322,7 @@
           ],
           "semantic": "AG040_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -4431,7 +4431,7 @@
           ],
           "semantic": "BC020_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -4528,7 +4528,7 @@
           ],
           "semantic": "BH010_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -4619,7 +4619,7 @@
           ],
           "semantic": "BA050_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -4722,7 +4722,7 @@
           ],
           "semantic": "BI010_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -4831,7 +4831,7 @@
           ],
           "semantic": "BI020_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -4940,7 +4940,7 @@
           ],
           "semantic": "BH030_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -5031,7 +5031,7 @@
           ],
           "semantic": "BJ030_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -5134,7 +5134,7 @@
           ],
           "semantic": "BH082_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -5255,7 +5255,7 @@
           ],
           "semantic": "BH140_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -5376,7 +5376,7 @@
           ],
           "semantic": "BH140_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -5467,7 +5467,7 @@
           ],
           "semantic": "BH155_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -5564,7 +5564,7 @@
           ],
           "semantic": "BA040_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -5667,7 +5667,7 @@
           ],
           "semantic": "AF040_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -5758,7 +5758,7 @@
           ],
           "semantic": "AB000_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -5849,7 +5849,7 @@
           ],
           "semantic": "AB000_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -5958,7 +5958,7 @@
           ],
           "semantic": "AC040_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -6055,7 +6055,7 @@
           ],
           "semantic": "AA052_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -6184,7 +6184,7 @@
           ],
           "semantic": "AA040_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -6287,7 +6287,7 @@
           ],
           "semantic": "BH040_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -6396,7 +6396,7 @@
           ],
           "semantic": "AA054_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -6493,7 +6493,7 @@
           ],
           "semantic": "OT000_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -6614,7 +6614,7 @@
           ],
           "semantic": "DA010_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -6717,7 +6717,7 @@
           ],
           "semantic": "AL060_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -6814,7 +6814,7 @@
           ],
           "semantic": "AH025_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -6925,7 +6925,7 @@
           ],
           "semantic": "AH025_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -7034,7 +7034,7 @@
           ],
           "semantic": "AH025_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -7137,7 +7137,7 @@
           ],
           "semantic": "FA015_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -7260,7 +7260,7 @@
           ],
           "semantic": "OT001_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -7375,7 +7375,7 @@
           ],
           "semantic": "SU001_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -7490,7 +7490,7 @@
           ],
           "semantic": "SU001_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -7587,7 +7587,7 @@
           ],
           "semantic": "AL120_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -7704,7 +7704,7 @@
           ],
           "semantic": "AM060_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -7807,7 +7807,7 @@
           ],
           "semantic": "OT003_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -7916,7 +7916,7 @@
           ],
           "semantic": "AH060_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -7989,7 +7989,7 @@
           ],
           "semantic": "NAVMESH_32M_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -8062,7 +8062,7 @@
           ],
           "semantic": "NAVMESH_64M_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -8159,7 +8159,7 @@
           ],
           "semantic": "DB029_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -8268,7 +8268,7 @@
           ],
           "semantic": "DB090_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -8359,7 +8359,7 @@
           ],
           "semantic": "BH150_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -8450,7 +8450,7 @@
           ],
           "semantic": "DB170_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -8634,7 +8634,7 @@
           ],
           "semantic": "AL013_point"
         },
-        "rootGeometricError": 16384.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -8691,7 +8691,7 @@
         ],
         "description": "Population: Building models",
         "heightsLayer": "{INSTANCE}.terrain",
-        "rootGeometricError": 16384.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "glb",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -8840,7 +8840,7 @@
           ],
           "semantic": "AL013_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -8943,7 +8943,7 @@
           ],
           "semantic": "OT005_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -9040,7 +9040,7 @@
           ],
           "semantic": "BB080_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -9167,7 +9167,7 @@
           ],
           "semantic": "BB009_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -9294,7 +9294,7 @@
           ],
           "semantic": "BB009_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -9397,7 +9397,7 @@
           ],
           "semantic": "BB081_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -9500,7 +9500,7 @@
           ],
           "semantic": "BD100_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -9621,7 +9621,7 @@
           ],
           "semantic": "AK020_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -9742,7 +9742,7 @@
           ],
           "semantic": "AK020_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -9863,7 +9863,7 @@
           ],
           "semantic": "AK020_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -9960,7 +9960,7 @@
           ],
           "semantic": "AK100_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -10057,7 +10057,7 @@
           ],
           "semantic": "AK110_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -10168,7 +10168,7 @@
           ],
           "semantic": "AK160_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -10277,7 +10277,7 @@
           ],
           "semantic": "AK160_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -10380,7 +10380,7 @@
           ],
           "semantic": "AK170_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -10483,7 +10483,7 @@
           ],
           "semantic": "AL020_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -10586,7 +10586,7 @@
           ],
           "semantic": "AL020_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -10689,7 +10689,7 @@
           ],
           "semantic": "AM010_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -10824,7 +10824,7 @@
           ],
           "semantic": "AM070_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -10957,7 +10957,7 @@
           ],
           "semantic": "AM070_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -11086,7 +11086,7 @@
           ],
           "semantic": "AM080_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -11231,7 +11231,7 @@
           ],
           "semantic": "AL375_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -11396,7 +11396,7 @@
           ],
           "semantic": "AQ060_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -11559,7 +11559,7 @@
           ],
           "semantic": "AQ060_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -11662,7 +11662,7 @@
           ],
           "semantic": "AG050_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -11771,7 +11771,7 @@
           ],
           "semantic": "AL070_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -11882,7 +11882,7 @@
           ],
           "semantic": "AL070_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -11979,7 +11979,7 @@
           ],
           "semantic": "AL073_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -12108,7 +12108,7 @@
           ],
           "semantic": "AL110_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -12267,7 +12267,7 @@
           ],
           "semantic": "BC050_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -12424,7 +12424,7 @@
           ],
           "semantic": "BC050_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -12583,7 +12583,7 @@
           ],
           "semantic": "AL014_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -12740,7 +12740,7 @@
           ],
           "semantic": "AL014_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -12893,7 +12893,7 @@
           ],
           "semantic": "AL241_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -13044,7 +13044,7 @@
           ],
           "semantic": "AL241_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -13165,7 +13165,7 @@
           ],
           "semantic": "AL260_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -13276,7 +13276,7 @@
           ],
           "semantic": "AL260_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -13409,7 +13409,7 @@
           ],
           "semantic": "AQ040_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -13515,7 +13515,7 @@
           ],
           "semantic": "AQ056_point"
         },
-        "rootGeometricError": 16384.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -13569,7 +13569,7 @@
         ],
         "description": "TransportationGround: Bridge Pier models",
         "heightsLayer": "{INSTANCE}.terrain",
-        "rootGeometricError": 16384.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "glb",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -13676,7 +13676,7 @@
           ],
           "semantic": "AQ040_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -13782,7 +13782,7 @@
           ],
           "semantic": "AQ045_point"
         },
-        "rootGeometricError": 16384.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -13836,7 +13836,7 @@
         ],
         "description": "TransportationGround: Bridge Span models",
         "heightsLayer": "{INSTANCE}.terrain",
-        "rootGeometricError": 16384.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "glb",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -13921,7 +13921,7 @@
           ],
           "semantic": "OT007_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -14054,7 +14054,7 @@
           ],
           "semantic": "AT041_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -14229,7 +14229,7 @@
           ],
           "semantic": "AP010_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -14350,7 +14350,7 @@
           ],
           "semantic": "AP040_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -14465,7 +14465,7 @@
           ],
           "semantic": "AP040_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -14622,7 +14622,7 @@
           ],
           "semantic": "AN065_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -14767,7 +14767,7 @@
           ],
           "semantic": "AN065_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -14936,7 +14936,7 @@
           ],
           "semantic": "AN010_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -15093,7 +15093,7 @@
           ],
           "semantic": "AN050_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -15196,7 +15196,7 @@
           ],
           "semantic": "AN060_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -15299,7 +15299,7 @@
           ],
           "semantic": "AN060_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -15546,7 +15546,7 @@
           ],
           "semantic": "AP030_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -15679,7 +15679,7 @@
           ],
           "semantic": "AQ035_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -15802,7 +15802,7 @@
           ],
           "semantic": "OT002_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -15911,7 +15911,7 @@
           ],
           "semantic": "AQ162_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -16008,7 +16008,7 @@
           ],
           "semantic": "AQ160_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -16171,7 +16171,7 @@
           ],
           "semantic": "AP050_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -16300,7 +16300,7 @@
           ],
           "semantic": "AQ068_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -16411,7 +16411,7 @@
           ],
           "semantic": "AQ095_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -16522,7 +16522,7 @@
           ],
           "semantic": "OT008_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -16637,7 +16637,7 @@
           ],
           "semantic": "AP041_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -16766,7 +16766,7 @@
           ],
           "semantic": "AP041_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -16863,7 +16863,7 @@
           ],
           "semantic": "AQ140_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -16960,7 +16960,7 @@
           ],
           "semantic": "BI030_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -17051,7 +17051,7 @@
           ],
           "semantic": "FC165_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -17142,7 +17142,7 @@
           ],
           "semantic": "FC165_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -17251,7 +17251,7 @@
           ],
           "semantic": "BH020_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -17360,7 +17360,7 @@
           ],
           "semantic": "BH020_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -17481,7 +17481,7 @@
           ],
           "semantic": "AT005_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -17616,7 +17616,7 @@
           ],
           "semantic": "AF030_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -17743,7 +17743,7 @@
           ],
           "semantic": "AF030_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -17860,7 +17860,7 @@
           ],
           "semantic": "AT010_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -17969,7 +17969,7 @@
           ],
           "semantic": "AD010_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -18066,7 +18066,7 @@
           ],
           "semantic": "AL017_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -18193,7 +18193,7 @@
           ],
           "semantic": "AQ113_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -18302,7 +18302,7 @@
           ],
           "semantic": "AD030_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -18411,7 +18411,7 @@
           ],
           "semantic": "AD030_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -18520,7 +18520,7 @@
           ],
           "semantic": "AQ116_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -18641,7 +18641,7 @@
           ],
           "semantic": "AT042_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -18732,7 +18732,7 @@
           ],
           "semantic": "AC507_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -18823,7 +18823,7 @@
           ],
           "semantic": "AC507_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -18926,7 +18926,7 @@
           ],
           "semantic": "AG030_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -19055,7 +19055,7 @@
           ],
           "semantic": "AF010_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -19188,7 +19188,7 @@
           ],
           "semantic": "AD025_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -19279,7 +19279,7 @@
           ],
           "semantic": "BH220_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -19370,7 +19370,7 @@
           ],
           "semantic": "BH220_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -19499,7 +19499,7 @@
           ],
           "semantic": "AJ051_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -19596,7 +19596,7 @@
           ],
           "semantic": "EA010_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -19741,7 +19741,7 @@
           ],
           "semantic": "EC015_surface"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -19850,7 +19850,7 @@
           ],
           "semantic": "EA020_curve"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,
@@ -20031,7 +20031,7 @@
           ],
           "semantic": "EC005_point"
         },
-        "rootGeometricError": 4096.0,
+        "rootGeometricError": 32768.0,
         "sourceS2ContentExtension": "geojson",
         "sourceS2ContentMaxLevel": 12,
         "sourceS2ContentMinLevel": 12,

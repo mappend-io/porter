@@ -15,7 +15,8 @@ plain layer configs as well.
   place models, leaving out the data model's internal features) are written
   there as code. What varies between datasets is
   given: the OWT data model they were built with, the terrain's leaf level,
-  leaf texture resolution, imagery format, and how the packs hold models.
+  leaf texture resolution (which also give every layer's geometric error, as
+  dapper computes it), imagery format, and how the packs hold models.
 - `owt_refined/`: data it compiles in: the tileset metadata schema and the
   land cover colors.
 

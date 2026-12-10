@@ -30,6 +30,12 @@ pub struct Instance {
     /// Not these layers, by name
     #[serde(default)]
     pub exclude: BTreeSet<String>,
+    /// Every layer's `rootGeometricError`, for a dataset whose packs give
+    /// their tiles other geometric errors than the template's: the packs'
+    /// geometric error at L0, i.e. a package's root tile's times 2 to the
+    /// package level. 131072 for Refined packs built before December 2026.
+    #[serde(default)]
+    pub root_geometric_error: Option<f64>,
     /// Fields set on a layer's config over the template's, by layer name:
     /// `{ "Population.BuildingMdl": { "assetId": 5, "heightsAbove": 300 } }`
     #[serde(default)]
@@ -69,6 +75,12 @@ impl Instance {
         }
         if !self.source_root.ends_with('/') {
             bail!("Instance {id}'s sourceRoot must end with /");
+        }
+        if self
+            .root_geometric_error
+            .is_some_and(|error| !(error.is_finite() && error > 0.0))
+        {
+            bail!("Instance {id}'s rootGeometricError must be above 0");
         }
         let names: BTreeSet<&str> = template.layers.iter().map(|l| l.name.as_str()).collect();
         let named = self
@@ -117,6 +129,9 @@ impl Instance {
                     .or_insert_with(|| schema.clone());
             }
             config.insert("assetId".into(), json!(asset_id(&layer_id)));
+            if let Some(error) = self.root_geometric_error {
+                config.insert("rootGeometricError".into(), json!(error));
+            }
             if let Some(description) = &self.description {
                 let layer_description = config.get("description").and_then(Value::as_str);
                 let full = match layer_description {
@@ -241,6 +256,25 @@ mod tests {
             .remove("baseGlobeTerrainUri");
         let layers = instance(no_globe).expand("ngc", &template()).unwrap();
         assert!(!layers[0].config.contains_key("baseGlobeTerrainUri"));
+    }
+
+    #[test]
+    fn instances_can_give_their_packs_geometric_error() {
+        // Packs built with other geometric errors than the template's
+        let mut older = r8v2();
+        older["rootGeometricError"] = json!(131072.0);
+        let layers = instance(older.clone()).expand("ngc", &template()).unwrap();
+        for layer in &layers {
+            assert_eq!(layer.config["rootGeometricError"], 131072.0, "{}", layer.id);
+        }
+        // A layer's own still wins
+        older["layers"] = json!({ "terrain": { "rootGeometricError": 65536.0 } });
+        let layers = instance(older.clone()).expand("ngc", &template()).unwrap();
+        assert_eq!(layers[0].config["rootGeometricError"], 65536.0);
+        assert_eq!(layers[1].config["rootGeometricError"], 131072.0);
+
+        older["rootGeometricError"] = json!(0.0);
+        assert!(instance(older).expand("ngc", &template()).is_err());
     }
 
     #[test]

@@ -108,6 +108,16 @@ impl Options {
     fn points_reference_models(&self) -> bool {
         self.inline_point_models.is_empty()
     }
+
+    /// The geometric error at L0 of every tileset of the packs, halving each
+    /// level down, as dapper gives it (`level_0_geometric_error` in its
+    /// finalize): 8 times the finest leaf imagery resolution at the leaf
+    /// level. The tiles Porter builds above the packages continue it upwards,
+    /// so errors only fall on the way down into a package. 32768 for NGC
+    /// (1.0m at L12), RVCT and OWT-O (0.5m at L13).
+    fn level_0_geometric_error(&self) -> f64 {
+        self.leaf_texture_resolution.min * 8.0 * 2f64.powi(self.terrain_leaf_level)
+    }
 }
 
 // The packs: a package per S2 L7 cell, terrain from L7, vector content at L12
@@ -115,12 +125,6 @@ const PACKAGE_LEVEL: i32 = 7;
 const TERRAIN_MIN_LEVEL: i32 = 7;
 const VECTOR_LEVEL: i32 = 12;
 const TERRAIN_ARCHIVE: &str = "terrain.3tz";
-
-// Geometric errors at L0 of the tiles Porter builds above the packages
-const TERRAIN_GEOMETRIC_ERROR: f64 = 131072.0;
-const VECTOR_GEOMETRIC_ERROR: f64 = 4096.0;
-/// Model layers, and the points that place models: they load from as far
-const MODEL_GEOMETRIC_ERROR: f64 = 16384.0;
 
 /// Surfaces that aren't draped, as `{fcode}`: building surfaces, inland
 /// waterbodies and tidal water. Other surfaces are 2D; points and curves 3D.
@@ -138,10 +142,9 @@ const NAVMESH: [(&str, &str, &str); 2] = [
 /// layer whose features can carry it gets them.
 const MODEL_ATTRIBUTE: &str = "OWT_MDL";
 /// Where points reference their models: the point layers whose models Porter
-/// serves as models too: inlined (`Mdl` layers), bundled per cell, and loaded
-/// from as far as models are. Buildings, bridge spans and bridge piers, mostly
-/// a model each; trees and walls, a few models placed many times, are read by
-/// their points.
+/// serves as models too: inlined (`Mdl` layers) and bundled per cell.
+/// Buildings, bridge spans and bridge piers, mostly a model each; trees and
+/// walls, a few models placed many times, are read by their points.
 const MODEL_POINTS: [&str; 3] = ["AL013", "AQ045", "AQ056"];
 /// Inlined models' `tileLevel`, by F-code
 const MODEL_TILE_LEVELS: [(&str, i32); 1] = [("AL013", 14)];
@@ -517,12 +520,7 @@ pub fn template(options: &Options, data_model: &DataModel) -> Result<Template> {
         });
         // Points that place models Porter serves as models
         let places_models = referenced && layer.places_models();
-        let geometric_error = if places_models {
-            MODEL_GEOMETRIC_ERROR
-        } else {
-            VECTOR_GEOMETRIC_ERROR
-        };
-        let mut config = vector_config(&path, geometric_error, metadata);
+        let mut config = vector_config(options, &path, metadata);
         config["tilesetRootProperty"] = json!({
             "extensions": { "MAXAR_content_geojson": { "extras": { "draftVersion": "0.0.0" } } }
         });
@@ -567,7 +565,7 @@ pub fn template(options: &Options, data_model: &DataModel) -> Result<Template> {
             properties["geometry_model"] = json!("OBJECTS");
             properties["f_codes"] = json!([layer.fcode]);
             let metadata = json!({ "class": "tileset", "properties": properties });
-            let mut config = vector_config(&path, MODEL_GEOMETRIC_ERROR, metadata);
+            let mut config = vector_config(options, &path, metadata);
             config["sourceS2ContentExtension"] = json!("glb");
             let tile_level = MODEL_TILE_LEVELS
                 .iter()
@@ -616,14 +614,14 @@ fn template_layer(name: String, config: Value) -> TemplateLayer {
 }
 
 /// What every vector and model layer's config has
-fn vector_config(path: &str, geometric_error: f64, metadata: Value) -> Value {
+fn vector_config(options: &Options, path: &str, metadata: Value) -> Value {
     json!({
         "sourceUriContentTemplate": format!("{SOURCE_ROOT}{path}"),
         "sourceS2ContentPackageLevel": PACKAGE_LEVEL,
         "sourceS2ContentMinLevel": VECTOR_LEVEL,
         "sourceS2ContentMaxLevel": VECTOR_LEVEL,
         "sourceS2ContentExtension": "geojson",
-        "rootGeometricError": geometric_error,
+        "rootGeometricError": options.level_0_geometric_error(),
         "tilesetRootProperty": {},
         "tilesetExtensionsUsed": [],
         "tilesetExtensionsRequired": [],
@@ -658,7 +656,7 @@ fn terrain_layer(options: &Options, mut properties: Value) -> TemplateLayer {
         "sourceS2ContentMinLevel": TERRAIN_MIN_LEVEL,
         "sourceS2ContentMaxLevel": options.terrain_leaf_level,
         "sourceS2ContentExtension": "glb",
-        "rootGeometricError": TERRAIN_GEOMETRIC_ERROR,
+        "rootGeometricError": options.level_0_geometric_error(),
         "tilesetRootProperty": textured_mesh_root_property(options),
         "tilesetExtensionsUsed": ["3DTILES_content_gltf", "VRICON_class"],
         "tilesetExtensionsRequired": ["3DTILES_content_gltf"],
@@ -720,7 +718,7 @@ fn package_models_layer(
     properties["capture_sensor"] = json!("ELECTRO_OPTICAL");
     properties["texture_features"] = json!(["owt_lulc"]);
     let metadata = json!({ "class": "tileset", "properties": properties });
-    let mut config = vector_config(path, MODEL_GEOMETRIC_ERROR, metadata);
+    let mut config = vector_config(options, path, metadata);
     config["sourceS2ContentExtension"] = json!("glb");
     config["sourceS2ContentMinLevel"] = json!(options.terrain_leaf_level);
     config["sourceS2ContentMaxLevel"] = json!(options.terrain_leaf_level);
@@ -884,6 +882,28 @@ mod tests {
     }
 
     #[test]
+    fn every_layer_has_the_packs_geometric_error() {
+        // 8 times the finest leaf imagery at the leaf level, as dapper's
+        // presets come to: NGC 1.0m at L12, RVCT and OWT-O 0.5m at L13
+        let mut rvct = ngc();
+        rvct.terrain_leaf_level = 13;
+        rvct.leaf_texture_resolution = "0.5".parse().unwrap();
+        let mut owt_o = ngc();
+        owt_o.terrain_leaf_level = 13;
+        owt_o.leaf_texture_resolution = "0.5..1.0".parse().unwrap();
+        for options in [ngc(), rvct, owt_o] {
+            let template = template(&options, &data_model()).unwrap();
+            for layer in &template.layers {
+                assert_eq!(
+                    layer.config["rootGeometricError"], 32768.0,
+                    "{}",
+                    layer.name
+                );
+            }
+        }
+    }
+
+    #[test]
     fn webp_imagery_is_in_the_rasters_and_the_gltf_but_not_the_base_globe() {
         let template = template(&ngc(), &data_model()).unwrap();
         let jpg = layer(&template, "terrain");
@@ -933,7 +953,7 @@ mod tests {
             forest["sourceUriContentTemplate"],
             "{SOURCE_ROOT}vectors/Vegetation/ForestSrf.3tz"
         );
-        assert_eq!(forest["rootGeometricError"], 4096.0);
+        assert_eq!(forest["rootGeometricError"], 32768.0);
         assert_eq!(forest["heightsLayer"], "{INSTANCE}.terrain");
         assert_eq!(forest["description"], "Vegetation: Forest surfaces");
         let properties = &forest["tilesetMetadata"]["properties"];
@@ -949,13 +969,12 @@ mod tests {
             surfaces["tilesetMetadata"]["properties"]["feature_geometry_types"],
             json!(["MultiSurface"])
         );
-        // Points that place models load from as far as models, and serve bundles
+        // Points that place models serve bundles
         let buildings = layer(&template, "Population.BuildingPnt");
-        assert_eq!(buildings["rootGeometricError"], 16384.0);
         assert_eq!(buildings["modelBundleLevel"], 14);
         // Other points with OWT_MDL don't
         let towers = layer(&template, "Structure.TowerPnt");
-        assert_eq!(towers["rootGeometricError"], 4096.0);
+        assert!(!towers.contains_key("modelBundleLevel"));
     }
 
     #[test]
@@ -1027,6 +1046,7 @@ mod tests {
         let mut owt_o = ngc();
         owt_o.terrain_leaf_level = 13;
         owt_o.imagery_format = ImageryFormat::Webp;
+        owt_o.leaf_texture_resolution = "0.5..1.0".parse().unwrap();
         owt_o.inline_point_models = vec!["AL013".to_string()];
         owt_o.extracted_models = true;
         let template = template(&owt_o, &data_model()).unwrap();
@@ -1060,10 +1080,10 @@ mod tests {
             "{SOURCE_ROOT}extracted_veg.3tz"
         );
 
-        // Points don't place models: no model semantics, bundles or reach
+        // Points don't place models: no model semantics or bundles
         let buildings = layer(&template, "Population.BuildingPnt");
         assert!(!buildings.contains_key("modelBundleLevel"));
-        assert_eq!(buildings["rootGeometricError"], VECTOR_GEOMETRIC_ERROR);
+        assert_eq!(buildings["rootGeometricError"], 32768.0);
         assert!(
             !buildings["propertiesSchema"]
                 .to_string()

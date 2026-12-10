@@ -37,7 +37,10 @@ locate source content. To accomplish this, several key elements are necessary:
 - `rootGeometricError`: Porter does not touch source data until a viewer requests
   it. This hint helps populate the virtual tileset ancestors above the content:
   the geometric error at level `n` is `rootGeometricError / 2^n`. Below the
-  package level, the packages' own geometric errors apply.
+  package level, the packages' own geometric errors apply. A tile's geometric
+  error mustn't be above its parent's, so set it to no less than a package's
+  root tile's geometric error times `2^sourceS2ContentPackageLevel`: best,
+  exactly that, so the two meet.
 - `tilesetExtensionsRequired`: Set to `["MAXAR_content_geojson"]` if exposing a
   vector dataset, otherwise leave it as an empty array
 - `tilesetExtensionsUsed`: Extensions the root tileset uses, besides
@@ -291,6 +294,14 @@ The point layers of buildings, bridge spans and bridge piers also serve
 - `coverageTokens`, `baseGlobeTerrainUri` (optional), `version`: As in a layer
   definition, for every layer.
 - `description`: Optional, put before each layer's description.
+- `rootGeometricError`: Optional, every layer's `rootGeometricError`, for a
+  dataset whose packs were built with other geometric errors than the
+  template's. Give the packs' geometric error at level 0: a package's root
+  tile's, times 2 to the package level. The bundled Refined templates have
+  32768, as dapper has given every tileset since December 2026 (8 times the
+  finest leaf imagery resolution at the leaf level); packs built before have
+  131072. A layer's tiles Porter builds then meet its packages' own without
+  the geometric error rising on the way down.
 - `include`, `exclude`: Optional lists of layer names (`Population.BuildingPnt`)
   to serve only, or to leave out.
 - `layers`: Optional fields to set on layers' definitions, by layer name, e.g.
