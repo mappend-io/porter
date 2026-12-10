@@ -6,22 +6,22 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
-anyhow = "1.0.102"
-bytemuck = { version = "1.25.0", features = ["extern_crate_alloc"] }
-bytes = "1.11.1"
-futures = "0.3.32"
-glam = { version = "0.32.1", features = ["bytemuck"] }
+anyhow = "1.0.105"
+bytemuck = { version = "1.25.2", features = ["extern_crate_alloc"] }
+bytes = "1.12.2"
+futures = "0.3.34"
+glam = { version = "0.34.3", features = ["bytemuck"] }
 image-webp = "0.2.5"
-iri-string = "0.7.12"
-jpeg-encoder = "0.7.0"
-metrics = "0.24.6"
-moka = { version = "0.12.15", features = ["future"] }
+iri-string = "0.7.15"
+jpeg-encoder = "0.7.1"
+metrics = "0.25.1"
+moka = { version = "0.12.16", features = ["future"] }
 png = "0.18.1"
-regex = "1.12.3"
+regex = "1.13.2"
 resource_io = { workspace = true }
-s2 = "0.0.13"
-tiff-reader = "0.6.0"
-tokio = { version = "1.52.1", features = ["rt", "macros"] }
+s2 = "0.2.0"
+tiff-reader = "0.11.1"
+tokio = { version = "1.54.1", features = ["rt", "macros"] }
 tracing = "0.1.44"
-zune-core = "0.5.1"
+zune-core = "0.5.4"
 zune-jpeg = "0.5.15"

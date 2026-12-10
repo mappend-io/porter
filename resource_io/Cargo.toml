@@ -5,23 +5,23 @@ edition.workspace = true
 authors.workspace = true
 
 [dependencies]
-async-trait = "0.1.89"
-aws-config = "1.8.15"
-aws-sdk-s3 = "1.128.0"
-bytemuck = { version = "1.25.0", features = ["derive", "extern_crate_alloc"] }
-bytes = "1.11.1"
-flate2 = "1.1.9"
-futures = "0.3.32"
-iri-string = "0.7.12"
-md5 = "0.8.0"
-metrics = "0.24.6"
-quick_cache = "0.6.21"
-regex = "1.12.3"
-thiserror = "2.0.18"
-tokio = { version = "1.50.0", features = ["rt"] }
+async-trait = "0.1.92"
+aws-config = "1.14.0"
+aws-sdk-s3 = "1.165.0"
+bytemuck = { version = "1.25.2", features = ["derive", "extern_crate_alloc"] }
+bytes = "1.12.2"
+flate2 = "1.1.11"
+futures = "0.3.34"
+iri-string = "0.7.15"
+md5 = "0.8.1"
+metrics = "0.25.1"
+quick_cache = "0.8.0"
+regex = "1.13.2"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt"] }
 tracing = "0.1.44"
-url = "2.5.8"
-zstd = "0.13.3"
+url = "2.5.9"
+zstd = "0.14.5"
 
 [dev-dependencies]
-tokio = { version = "1.50.0", features = ["rt", "macros"] }
+tokio = { version = "1.54.1", features = ["rt", "macros"] }
