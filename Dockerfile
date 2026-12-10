@@ -1,4 +1,4 @@
-FROM rust:1.93-trixie AS builder
+FROM rust:1.94-trixie AS builder
 RUN rustup target add x86_64-unknown-linux-musl
 RUN apt-get update \
  && apt-get install -y musl-tools curl ca-certificates unzip \
