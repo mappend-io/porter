@@ -272,7 +272,9 @@ pub async fn read_content_raster_s2_from_terrarium_rgb_png(
 
         // Decode the flat RGB byte buffer from mapzfen rgb to f32
         let data: Vec<f32> = raw
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|rgb| {
                 utils::decode_elevation_from_mapzen_rgb(glam::u8vec3(rgb[0], rgb[1], rgb[2]))
             })

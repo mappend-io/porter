@@ -22,7 +22,6 @@ futures = "0.3.32"
 geojson = "1.0.0"
 glam = "0.32.1"
 humantime = "2.3.0"
-iref = "4.0.0"
 iri-string = "0.7.12"
 mime_guess = "2.0.5"
 moka = { version = "0.12.15", features = ["future"] }

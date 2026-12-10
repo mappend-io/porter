@@ -54,7 +54,9 @@ fn decode_webp(bytes: &[u8]) -> Result<RgbImage> {
     decoder.read_image(&mut pixels)?;
     let data = if decoder.has_alpha() {
         pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|rgba| glam::u8vec3(rgba[0], rgba[1], rgba[2]))
             .collect()
     } else {
@@ -83,12 +85,16 @@ fn decode_png(bytes: &[u8]) -> Result<RgbImage> {
     let data = match frame.color_type {
         png::ColorType::Rgb => rgb_pixels(pixels),
         png::ColorType::Rgba => pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|p| glam::u8vec3(p[0], p[1], p[2]))
             .collect(),
         png::ColorType::Grayscale => pixels.iter().map(|&g| glam::u8vec3(g, g, g)).collect(),
         png::ColorType::GrayscaleAlpha => pixels
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|p| glam::u8vec3(p[0], p[0], p[0]))
             .collect(),
         png::ColorType::Indexed => bail!("PNG palette was not expanded"),
@@ -104,7 +110,9 @@ fn decode_png(bytes: &[u8]) -> Result<RgbImage> {
 fn rgb_pixels(pixels: Vec<u8>) -> Vec<U8Vec3> {
     bytemuck::allocation::try_cast_vec(pixels).unwrap_or_else(|(_, pixels)| {
         pixels
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|rgb| glam::u8vec3(rgb[0], rgb[1], rgb[2]))
             .collect()
     })

@@ -12,7 +12,6 @@ bytemuck = { version = "1.25.0", features = ["derive", "extern_crate_alloc"] }
 bytes = "1.11.1"
 flate2 = "1.1.9"
 futures = "0.3.32"
-iref = "4.0.0"
 iri-string = "0.7.12"
 md5 = "0.8.0"
 metrics = "0.24.6"
