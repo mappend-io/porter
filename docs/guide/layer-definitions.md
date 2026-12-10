@@ -250,7 +250,8 @@ from changes the layer's hash, so clients fetch the new tiles.
 Rather than a config per layer, a whole dataset of a product, like a Refined
 STE 3D Terrain Pack 8.0, can be one instance file in the layer config folder.
 It names a template, which knows every layer of the product: terrain, a vector
-layer per feature type in the OWT data model (and navmesh), and model layers.
+layer per feature type in the OWT data model (and navmesh; not the features the
+data model marks internal), and model layers.
 Where points reference their models (NGC, RVCT), Porter inlines the buildings',
 bridge spans' and bridge piers' models into `Mdl` layers. Where the packs
 inline them themselves (OWT-O), `Population.BuildingMdl` serves the packs'
@@ -279,14 +280,23 @@ have (content type, F-codes, geometry types, data model version, and so on),
 and each vector layer's features' properties schema is served where that
 metadata's `propertiesSchemaUri` points, `{id}/{hash}/properties.schema.json`.
 What only a package can say (its token, dates, ids, whether it has models) is
-left out. A point layer whose features can place models (`OWT_MDL`) marks it,
-and their rotation (`AOO`), in its properties schema.
+left out.
 
-The point layers of buildings, bridge spans and bridge piers also serve
-[model bundles](/api/3d-tiles#model-bundles) at level 14: `/layers` gives them
-`modelBundles`. Their models are served as inlined model layers too
-(`Population.BuildingMdl`, `TransportationGround.BridgeSpanMdl`,
-`TransportationGround.BridgePierMdl`).
+How models are served depends on how the packs hold them:
+
+- Where points reference their models (`refined-ste-8.0-ngc`,
+  `refined-ste-8.0-rvct`): a point layer whose features can place models
+  (`OWT_MDL`) marks it, and their rotation (`AOO`), in its properties schema.
+  The point layers of buildings, bridge spans and bridge piers also serve
+  [model bundles](/api/3d-tiles#model-bundles) at level 14: `/layers` gives
+  them `modelBundles`. Their models are served as model layers too, inlined
+  by Porter (`Population.BuildingMdl`, `TransportationGround.BridgeSpanMdl`,
+  `TransportationGround.BridgePierMdl`).
+- Where the packs inline them (`refined-ste-8.0-owt-o`): points reference no
+  models, so their properties schemas don't mark any, and no layer serves
+  bundles. `Population.BuildingMdl` is the packs' own `BuildingMdl.3tz`,
+  served as stored, like `extracted_veg` and `extracted_bridges`. There are
+  no bridge model layers.
 
 - `template`: The template's id.
 - `sourceRoot`: The root of a pack, with `{CONTENT_ROOT_TOKEN}` for its package

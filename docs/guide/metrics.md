@@ -37,6 +37,10 @@ these metrics.
   `c/{token}/tileset.json`, the tops of the packages' own tiles
 - `porter_package_stand_ins_total`: Stand-ins served at `c/{token}/tileset.json`
   for packages that aren't there
+- `porter_model_bundles_total`: [Model bundles](/api/3d-tiles#model-bundles)
+  served, empty ones too
+- `porter_model_bundle_models_total`: Models in those bundles. Divide by the
+  bundles total for the average number of models per bundle.
 - `porter_low_res_globe_passthrough_tiles_total`: Payloads served from a
   layer's `baseGlobeTerrainUri` backfill
 - `porter_archive_entry_passthrough_total`: Payloads sent with their archive

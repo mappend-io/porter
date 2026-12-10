@@ -249,7 +249,7 @@ http://localhost:3200/?layers=my-layer&noglobe&lulc
 ```
 
 The same in your own CesiumJS. Without HDR, CesiumJS treats style colors as
-linear (as of 1.140), so convert the table's sRGB colors or they come out
+linear (as of 1.148), so convert the table's sRGB colors or they come out
 lighter:
 
 ```js
@@ -266,7 +266,7 @@ it's shown.
 Add `wireframe` to draw each layer's triangles as lines over it, from a second
 copy of the tileset. The bundled CesiumJS is patched so this works with 32-bit
 indices on meshes that would fit 16-bit ones; CesiumJS otherwise reads such
-indices back as 16-bit (as of 1.140).
+indices back as 16-bit (as of 1.148).
 
 The Globe, Land cover and Wireframe checkboxes switch `noglobe`, `lulc` and
 `wireframe` without reloading, and keep the URL up to date.

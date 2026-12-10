@@ -47,10 +47,11 @@ Most use QuickCache, which evicts with a CLOCK-PRO-style policy.
   opening an archive reads its whole index (22MB for the OWT base globe, 919k
   files: seconds from S3), which would otherwise fall on the first request for
   a layer's tileset. It logs `Opened base globe <uri> in <n>s`.
-- **Layer definitions** (moka, up to 1024 entries, TTL `LAYER_DEFINITION_TTL`,
-  default `5m`). Layer definitions are always read fresh from the source,
-  skipping the reader and block caches, so an updated definition takes effect
-  once its TTL expires.
+- **Layer definitions** (moka, up to 4096 layers from up to 1024 config
+  files, TTL `LAYER_DEFINITION_TTL`, default `5m`). A config file is a layer
+  definition, or an instance of a template with all its layers. They are
+  always read fresh from the source, skipping the reader and block caches, so
+  an updated definition takes effect once its TTL expires.
 
 # Response compression
 
@@ -82,7 +83,10 @@ immutable, the rest carry an `ETag` and revalidate.
 Porter tells missing source data apart from failed reads. Missing data is a
 404 for content, and an empty tile or tileset where Porter generates the tile
 (rasters, and referenced models with a `tileLevel`), since that is the correct
-answer for an area without data. Any other failure is a 502, and raster tiles
+answer for an area without data. A package that isn't there is neither: its
+tileset is a [stand-in](/guide/layer-definitions#tiles), a tile without
+children, cached for a minute like a 404, so that clients still draw the
+packages beside it. Any other failure is a 502, and raster tiles
 fail rather than being served with the sources that couldn't be read.
 
 On S3, a missing object is only distinguishable from a failure if Porter has
