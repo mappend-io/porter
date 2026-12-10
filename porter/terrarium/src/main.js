@@ -1,5 +1,7 @@
 import "./style.css";
-import maplibregl from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
+// MapLibre starts its worker from a file: one of the viewer's own, for the CSP
+import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import S2Grid from "vgrid-maplibre/S2/S2Grid";
 
@@ -138,6 +140,8 @@ let currentFeatureUrl = null;
 let currentBaseLayer = initial.baseLayer;
 let hillshadeVisible = initial.hillshade;
 let gridVisible = initial.grid;
+
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 const map = new maplibregl.Map({
     container: "map",

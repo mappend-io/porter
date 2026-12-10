@@ -42,7 +42,7 @@ pub async fn security_headers(req: Request<Body>, next: Next) -> impl IntoRespon
         HeaderValue::from_static(
             "default-src 'self'; \
              script-src 'self' 'unsafe-eval'; \
-             worker-src blob:; \
+             worker-src 'self' blob:; \
              object-src 'none'; \
              base-uri 'self'; \
              img-src 'self' data: blob: https://*.tile.openstreetmap.org; \
