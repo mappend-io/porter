@@ -311,4 +311,10 @@ tiles](/api/vector-tiles): `featureLayer=<layer id>` in the URL. Features show
 from the layer's lowest vector tile zoom (12 by default), and the panel says
 so when the view is farther out. Click a feature for its properties.
 
+The Overlays row lists the [overlays](/api/overlays) Porter has, if any, and
+draws those switched on over everything else: `overlays=<overlay id>` in the
+URL, with commas between several. Where an overlay has languages, the list
+beside them sets the language of the names: `overlayLanguage=<language>`.
+The default is English where an overlay has `en`.
+
 The map is `porterMap` in the browser's console.

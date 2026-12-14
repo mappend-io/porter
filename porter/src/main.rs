@@ -3,9 +3,9 @@ use crate::config::Config;
 use crate::handlers::{
     get_base_globe_terrain_payload, get_child_tileset, get_content_payload, get_content_toplevel,
     get_features_api, get_features_collection, get_features_collections, get_features_conformance,
-    get_features_items, get_features_landing, get_layers, get_pmtiles, get_properties_schema,
-    get_root_tileset, get_root_tileset_top_node, get_terrarium_tile, get_wmts_class_tile,
-    get_wmts_simple_imagery,
+    get_features_items, get_features_landing, get_layers, get_overlay_tile, get_pmtiles,
+    get_properties_schema, get_root_tileset, get_root_tileset_top_node, get_terrarium_tile,
+    get_wmts_class_tile, get_wmts_simple_imagery,
 };
 use crate::middleware::{cache_forever, cache_short, security_headers};
 use anyhow::{Context, Result};
@@ -37,6 +37,7 @@ pub mod logging;
 pub mod middleware;
 pub mod model_bundles;
 pub mod mvt;
+pub mod overlay;
 pub mod pmtiles;
 pub mod s2_utils;
 pub mod tiles3d;
@@ -131,6 +132,7 @@ async fn serve(config: Config) -> Result<()> {
         raster_source_cache: terrarium::RasterSourceCache::new(
             config.raster_source_cache_size.as_u64(),
         ),
+        overlays: Default::default(),
         vector_tiles: vector_tiles::VectorTiles::new(
             config.vector_source_cache_size.as_u64(),
             config.vector_tile_cache_size.as_u64(),
@@ -178,6 +180,11 @@ async fn serve(config: Config) -> Result<()> {
             get(get_base_globe_terrain_payload),
         )
         .route("/pmtiles/{id}/{file}", get(get_pmtiles))
+        .route("/overlay/{id}/{hash}/{zoom}/{x}/{y}", get(get_overlay_tile))
+        .route(
+            "/overlay/{id}/{hash}/{language}/{zoom}/{x}/{y}",
+            get(get_overlay_tile),
+        )
         .route("/terrarium/{id}/{zoom}/{x}/{y}", get(get_terrarium_tile))
         .route("/wmts/{id}/{zoom}/{x}/{y}", get(get_wmts_simple_imagery))
         .route(

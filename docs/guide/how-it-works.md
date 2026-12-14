@@ -59,6 +59,11 @@ Most use QuickCache, which evicts with a CLOCK-PRO-style policy.
   moves on to them. Blocks built where a package is missing are kept for a minute, and
   the missing package itself is remembered for as long, so a layer that covers
   the world isn't looking for the same absent packages on every request.
+- **Overlays** (moka, up to 512MiB of sources and 64MiB of tiles). An
+  [overlay](/api/overlays)'s source files are read whole and kept parsed,
+  with its names laid out in each language asked for and where they go at
+  each zoom, and the tiles drawn from them are kept as PNG. Its fonts are
+  kept too, up to 256MiB of them.
 - **Base globe heights** (moka, up to 300k tiles). The heights of each base
   globe tile, by cell, from the base globe tileset files read for the tiles
   Porter builds. A global base globe down to L7 is about 131k tiles.
@@ -88,7 +93,7 @@ decompressed, and compressed again if the client accepts another encoding.
 
 # HTTP caching
 
-Tile, content and raster responses are addressed by layer hash, so
+Tile, content, raster and overlay responses are addressed by layer or overlay hash, so
 successful ones are sent with `Cache-Control: public, max-age=31536000, immutable`. So are
 ranges of a layer's PMTiles archive, except where a package is missing: those
 are cached for a minute, like a 404. Layer

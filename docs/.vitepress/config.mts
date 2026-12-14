@@ -46,6 +46,7 @@ export default defineConfig({
           { text: 'Mapzen Terrarium elevation', link: '/api/mapzen-terrarium-elevation' },
           { text: 'OGC API - Features', link: '/api/ogc-api-features' },
           { text: 'Vector tiles (PMTiles)', link: '/api/vector-tiles' },
+          { text: 'Overlays', link: '/api/overlays' },
         ]
       }
     ],

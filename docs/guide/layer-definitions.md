@@ -5,7 +5,8 @@ JSON file per layer definition, named after its layer: `my-layer.json` defines
 `my-layer`. Names use only letters, digits, `-` and `_`. The folder can also
 hold [instances of templates](#templates-and-instances), files that each define
 every layer of a dataset, named `{file}.{layer}`, and a `templates/` folder of
-templates.
+templates. A file with `overlay` in it is an [overlay](/api/overlays), not a
+layer: borders and names drawn from vector files.
 
 The layer definition describes how the virtual layer exposed by Porter should
 locate source content. To accomplish this, several key elements are necessary:

@@ -38,7 +38,7 @@ pub struct LayerItem {
     /// The packages' source layer, as Group/Layer, for vector layers
     #[serde(skip_serializing_if = "Option::is_none")]
     source_layer: Option<String>,
-    /// VECTOR or MESH
+    /// VECTOR or MESH, or OVERLAY for an overlay
     content_type: &'static str,
     /// The instance of a template the layer is from, if any
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -57,8 +57,8 @@ pub struct ListLayerItems {
 pub async fn get_layers(
     State(app_state): State<AppState>,
 ) -> Result<Json<ListLayerItems>, StatusCode> {
-    let layers = app_state
-        .get_layer_definitions()
+    let (layers, overlays) = app_state
+        .get_layers_and_overlays()
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
@@ -134,6 +134,34 @@ pub async fn get_layers(
             })
         })
         .collect::<Result<Vec<LayerItem>, StatusCode>>()?;
+    for overlay in overlays {
+        // Its tiles with names as its sources have them, then in each of
+        // its languages
+        let languages = overlay.languages.keys().map(Some);
+        let endpoints = std::iter::once(None)
+            .chain(languages)
+            .map(|language| {
+                let path = match language {
+                    Some(language) => format!("{}/{language}", overlay.path()),
+                    None => overlay.path(),
+                };
+                Ok(LayerItemEndpoint {
+                    name: language.cloned(),
+                    r#type: "overlay_wmts_simple_png".to_string(),
+                    uri: public_url(&path)?,
+                })
+            })
+            .collect::<Result<Vec<_>, StatusCode>>()?;
+        items.push(LayerItem {
+            id: overlay.id.clone(),
+            description: overlay.description.clone().unwrap_or_default(),
+            source_layer: None,
+            content_type: "OVERLAY",
+            instance: None,
+            model_bundles: None,
+            endpoints,
+        });
+    }
     items.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(Json(ListLayerItems { items }))
 }
@@ -480,6 +508,59 @@ pub async fn get_base_globe_terrain_payload(
     counter!("porter_low_res_globe_passthrough_tiles_total").increment(1);
 
     entry_response(&paths.rest, entry, &request_headers).await
+}
+
+#[derive(Deserialize)]
+pub struct GetOverlayTilePaths {
+    pub id: String,
+    // Busts caches when the overlay changes. Not checked.
+    #[allow(dead_code)]
+    pub hash: String,
+    // One of the overlay's languages, for its names: left out of the path
+    // for the names as its sources have them
+    pub language: Option<String>,
+    pub zoom: u8,
+    pub x: u32,
+    // `{row}.png`, or `{row}@2x.png` for twice the pixels
+    pub y: String,
+}
+
+/// A tile of an overlay: lines and names from vector files, as a
+/// transparent PNG
+pub async fn get_overlay_tile(
+    State(app_state): State<AppState>,
+    Path(paths): Path<GetOverlayTilePaths>,
+) -> Result<impl IntoResponse, StatusCode> {
+    let row = paths.y.strip_suffix(".png").ok_or(StatusCode::NOT_FOUND)?;
+    let (row, ratio) = match row.strip_suffix("@2x") {
+        Some(row) => (row, 2),
+        None => (row, 1),
+    };
+    let row: u32 = row.parse().map_err(|_| StatusCode::NOT_FOUND)?;
+    let in_zoom = |index: u32| (index as u64) < 1u64 << paths.zoom;
+    if paths.zoom > crate::overlay::MAX_ZOOM || !in_zoom(paths.x) || !in_zoom(row) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    let overlay = app_state
+        .get_overlay(&paths.id)
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    let language = paths.language.as_deref();
+    if language.is_some_and(|language| !overlay.languages.contains_key(language)) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    let tile = app_state
+        .overlays
+        .tile(
+            &app_state,
+            &overlay,
+            language,
+            (paths.zoom, paths.x, row),
+            ratio,
+        )
+        .await?;
+    counter!("porter_overlay_tiles_total", "zoom_level" => paths.zoom.to_string()).increment(1);
+    Ok(([(header::CONTENT_TYPE, "image/png")], tile))
 }
 
 #[derive(Deserialize)]
@@ -1341,5 +1422,110 @@ mod tests {
         assert_eq!(resolve("/data/other/tileset.json"), None);
         assert_eq!(resolve("s3://other-bucket/x.glb"), None);
         assert_eq!(resolve("https://example.com/x.glb"), None);
+    }
+
+    #[tokio::test]
+    async fn overlay_tiles_are_served_as_png() {
+        let fixture = crate::overlay::tests::fixture("handler").await;
+        let app = axum::Router::new()
+            .route(
+                "/overlay/{id}/{hash}/{zoom}/{x}/{y}",
+                axum::routing::get(get_overlay_tile),
+            )
+            .route(
+                "/overlay/{id}/{hash}/{language}/{zoom}/{x}/{y}",
+                axum::routing::get(get_overlay_tile),
+            )
+            .route_layer(axum::middleware::from_fn(cache_forever))
+            .with_state(fixture.app.clone());
+        let get = |path: String| {
+            let app = app.clone();
+            async move {
+                let request = Request::builder().uri(path).body(Body::empty()).unwrap();
+                let (parts, body) = app.oneshot(request).await.unwrap().into_parts();
+                let body = axum::body::to_bytes(body, usize::MAX).await.unwrap();
+                let header = |name: header::HeaderName| {
+                    let value = parts.headers.get(name);
+                    value.map(|v| v.to_str().unwrap().to_string())
+                };
+                (
+                    parts.status,
+                    header(header::CONTENT_TYPE),
+                    header(header::CACHE_CONTROL),
+                    body,
+                )
+            }
+        };
+
+        // The layer list says where the tiles are
+        let Json(listed) = get_layers(State(fixture.app.clone())).await.unwrap();
+        let item = listed.items.iter().find(|item| item.id == "world").unwrap();
+        assert_eq!(
+            (item.content_type, item.description.as_str()),
+            ("OVERLAY", "Countries")
+        );
+        let base = format!("/{}", fixture.definition.path());
+        // And in which languages
+        let listed: Vec<_> = item
+            .endpoints
+            .iter()
+            .map(|e| (e.r#type.as_str(), e.name.as_deref(), e.uri.clone()))
+            .collect();
+        let at = |path: &str| format!("http://localhost:3200{base}{path}");
+        assert_eq!(
+            listed,
+            [
+                ("overlay_wmts_simple_png", None, at("")),
+                ("overlay_wmts_simple_png", Some("fr"), at("/fr")),
+                ("overlay_wmts_simple_png", Some("zht"), at("/zht")),
+            ]
+        );
+
+        let (status, content_type, cached, tile) = get(format!("{base}/1/0/0.png")).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(content_type.as_deref(), Some("image/png"));
+        assert_eq!(
+            cached.as_deref(),
+            Some("public, max-age=31536000, immutable")
+        );
+        assert_eq!(tiny_skia::Pixmap::decode_png(&tile).unwrap().width(), 256);
+        let (status, _, _, sharp) = get(format!("{base}/1/0/0@2x.png")).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(tiny_skia::Pixmap::decode_png(&sharp).unwrap().width(), 512);
+        // With names in a language of the overlay's
+        let (status, content_type, _, chinese) = get(format!("{base}/zht/1/0/0.png")).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(content_type.as_deref(), Some("image/png"));
+        assert_ne!(chinese, tile);
+        let (status, _, _, sharp) = get(format!("{base}/zht/1/0/0@2x.png")).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(tiny_skia::Pixmap::decode_png(&sharp).unwrap().width(), 512);
+        // Empty tiles are tiles too
+        let (status, _, cached, _) = get(format!("{base}/6/2/60.png")).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            cached.as_deref(),
+            Some("public, max-age=31536000, immutable")
+        );
+
+        for missing in [
+            format!("{base}/1/0/0.jpg"),
+            format!("{base}/1/0/0@3x.png"),
+            format!("{base}/1/0/zero.png"),
+            // Outside the zoom, and past the deepest
+            format!("{base}/1/2/0.png"),
+            format!("{base}/1/0/2.png"),
+            format!("{base}/23/0/0.png"),
+            // A language the overlay isn't in, and a tile that isn't in one
+            format!("{base}/de/1/0/0.png"),
+            format!("{base}/zht/1/2/0.png"),
+            "/overlay/nowhere/0123456789abcdef/1/0/0.png".to_string(),
+        ] {
+            let (status, _, cached, _) = get(missing.clone()).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{missing}");
+            assert_eq!(cached.as_deref(), Some("public, max-age=60"), "{missing}");
+        }
+
+        std::fs::remove_dir_all(&fixture.dir).unwrap();
     }
 }

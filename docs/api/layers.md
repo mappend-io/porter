@@ -12,7 +12,7 @@ GET /layers
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `items` | `Layer[]` | All layers available. May be empty. Layers whose definitions fail to load are left out and logged at `warn`. |
+| `items` | `Layer[]` | All layers available, and all [overlays](/api/overlays). May be empty. Layers whose definitions fail to load are left out and logged at `warn`. |
 
 ### Layer
 
@@ -21,7 +21,7 @@ GET /layers
 | `id` | `string` | Stable identifier. |
 | `description` | `string?` | Friendly description. Optional. |
 | `sourceLayer` | `string?` | The source layer the packages hold, as `Group/Layer`, e.g. `Navmesh/Navmesh64mSrf`: the archive's path under the packages' `vectors/` folder in `sourceUriContentTemplate`, without `.3tz`. Left out for other layers, like terrain. |
-| `contentType` | `string` | `VECTOR` for GeoJSON layers, `MESH` for glTF layers (terrain, and models combined from points), as packages' `content_type` says. |
+| `contentType` | `string` | `VECTOR` for GeoJSON layers, `MESH` for glTF layers (terrain, and models combined from points), as packages' `content_type` says. `OVERLAY` for an [overlay](/api/overlays), which has tiles to lay over a map and no 3D Tiles. |
 | `instance` | `string?` | The instance of a template the layer is from (see [Templates and instances](/guide/layer-definitions#templates-and-instances)). Left out for layers with a config of their own. |
 | `modelBundles` | `object?` | For layers whose points place models: `{ "level": 14 }`. Every model the points in a cell at that level place is served as one bundle; see [Model bundles](/api/3d-tiles#model-bundles). |
 | `endpoints` | `Endpoint[]` | User-consumable entry points. At least one. |
@@ -32,7 +32,7 @@ GET /layers
 | --- | --- | --- |
 | `type` | `string` | See [Endpoint types](#endpoint-types). |
 | `uri` | `string` | Absolute URL. |
-| `name` | `string?` | Tells endpoints of the same type apart, like a layer's class rasters (`lulc`). |
+| `name` | `string?` | Tells endpoints of the same type apart: a layer's class rasters (`lulc`), or the languages of an overlay's names (`zht`). |
 
 ### Endpoint types
 
@@ -43,6 +43,7 @@ GET /layers
 | `features_pmtiles_mvt` | A GeoJSON layer's features as vector tiles, in a PMTiles archive read by byte range. The URI has the layer's hash in it, and changes when the layer does. See [Vector tiles (PMTiles)](/api/vector-tiles) |
 | `imagery_wmts_simple_jpg` | See [WMTS Simple Imagery](/api/wmts-simple-imagery) |
 | `elevation_mapzen_terrarium_rgb_png` | See [Mapzen Terrarium Elevation](/api/mapzen-terrarium-elevation) |
+| `overlay_wmts_simple_png` | An overlay's lines and names as transparent PNG tiles: `{uri}/{z}/{x}/{y}.png`, or `{y}@2x.png` for twice the pixels. An overlay has one with its names as its sources have them, and one for each of its languages, named for it. The URI has the overlay's hash in it, and changes when the overlay does. See [Overlays](/api/overlays) |
 | `classes_wmts_simple_png` | A class raster, like land cover, as WMTS Simple PNG tiles colored by class, named by the endpoint's `name`: `{uri}/{z}/{x}/{y}.png`. See `classRasters` in [Layer definitions](/guide/layer-definitions). |
 
 ## Example
@@ -70,6 +71,22 @@ GET /layers
         {
           "type": "features_pmtiles_mvt",
           "uri": "http://localhost:3200/pmtiles/my-dataset.Population.BuildingPnt/5f0c1d2e9a7b4c36.pmtiles"
+        }
+      ]
+    },
+    {
+      "id": "countries",
+      "description": "Country borders and names",
+      "contentType": "OVERLAY",
+      "endpoints": [
+        {
+          "type": "overlay_wmts_simple_png",
+          "uri": "http://localhost:3200/overlay/countries/3b1e6f0a9c2d4e57"
+        },
+        {
+          "type": "overlay_wmts_simple_png",
+          "name": "zht",
+          "uri": "http://localhost:3200/overlay/countries/3b1e6f0a9c2d4e57/zht"
         }
       ]
     },

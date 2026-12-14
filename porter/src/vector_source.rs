@@ -6,6 +6,10 @@
 //! into flat arrays (no allocation per feature, ring or point), with its
 //! points projected to Web Mercator, and kept: many tiles are cut from it.
 
+mod fgb;
+#[cfg(test)]
+pub(crate) use fgb::tests::from_geojson as flatgeobuf_from_geojson;
+
 use std::collections::HashMap;
 
 /// A hash map for keys from Porter's own sources: quicker than the standard
@@ -19,6 +23,8 @@ pub enum PropertyFilter {
     #[default]
     All,
     Only(std::collections::BTreeSet<String>),
+    /// As `Only`, but whichever way a file writes them: `NAME`, `name`, `Name`
+    OnlyInAnyCase(std::collections::BTreeSet<String>),
     Except(std::collections::BTreeSet<String>),
 }
 
@@ -27,6 +33,10 @@ impl PropertyFilter {
         match self {
             PropertyFilter::All => true,
             PropertyFilter::Only(names) => names.contains(name),
+            // A handful of names: no lower-cased copy of every property read
+            PropertyFilter::OnlyInAnyCase(names) => {
+                names.iter().any(|kept| kept.eq_ignore_ascii_case(name))
+            }
             PropertyFilter::Except(names) => !names.contains(name),
         }
     }
@@ -37,6 +47,7 @@ impl PropertyFilter {
         let (kind, names) = match self {
             PropertyFilter::All => return String::new(),
             PropertyFilter::Only(names) => ("only", names),
+            PropertyFilter::OnlyInAnyCase(names) => ("only-in-any-case", names),
             PropertyFilter::Except(names) => ("except", names),
         };
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -188,6 +199,16 @@ impl SourceCell {
             return document.scan.error("something follows the document");
         }
         Ok(document.builder.cell)
+    }
+
+    /// Read a vector file of either kind Porter reads whole: FlatGeobuf, which
+    /// says so in its first bytes, or else GeoJSON. Both in longitude and
+    /// latitude.
+    pub fn read(file: &[u8], filter: &PropertyFilter) -> Result<SourceCell, String> {
+        match file.starts_with(fgb::MAGIC) {
+            true => fgb::parse(file, filter),
+            false => Self::parse_with(file, filter).map_err(|e| e.to_string()),
+        }
     }
 
     /// The points of part `index`
@@ -1217,6 +1238,14 @@ mod tests {
         assert!(kept.is_empty() && values == 0 && first.is_empty());
 
         // What's parsed one way is kept apart from what's parsed another
+        // In any case, where the filter says so
+        let any_case = PropertyFilter::OnlyInAnyCase(names(&["rty", "NONE"]));
+        assert!(any_case.keeps("RTY") && any_case.keeps("Rty") && any_case.keeps("none"));
+        assert!(!any_case.keeps("UFI") && !PropertyFilter::Only(names(&["rty"])).keeps("RTY"));
+        assert_ne!(
+            any_case.cache_key(),
+            PropertyFilter::Only(names(&["rty", "NONE"])).cache_key()
+        );
         assert_eq!(PropertyFilter::All.cache_key(), "");
         let except = PropertyFilter::Except(names(&["UFI", "FUFI"]));
         assert_eq!(except.cache_key(), "#except:FUFI,UFI");

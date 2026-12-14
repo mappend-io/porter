@@ -22,6 +22,8 @@ function getInitialView() {
         baseLayer: params.get("baseLayer") || "imagery",
         hillshade: params.has("hillshade") ? params.get("hillshade") === "true" : true,
         grid: params.get("grid") === "true",
+        overlays: (params.get("overlays") || "").split(",").filter(Boolean),
+        overlayLanguage: params.get("overlayLanguage") || "",
     };
 }
 
@@ -164,6 +166,16 @@ function updateURL() {
     } else {
         params.delete("grid");
     }
+    if (shownOverlays.size) {
+        params.set("overlays", [...shownOverlays].join(","));
+    } else {
+        params.delete("overlays");
+    }
+    if (overlayLanguage) {
+        params.set("overlayLanguage", overlayLanguage);
+    } else {
+        params.delete("overlayLanguage");
+    }
     globalThis.history.replaceState(
         null,
         "",
@@ -182,6 +194,11 @@ let featureMinZoom = null;
 let currentBaseLayer = initial.baseLayer;
 let hillshadeVisible = initial.hillshade;
 let gridVisible = initial.grid;
+// The overlays (names and lines drawn by Porter, as tiles) that are shown
+const shownOverlays = new Set(initial.overlays);
+// The language their names are in, of those an overlay has: none for the
+// names as its sources have them
+let overlayLanguage = initial.overlayLanguage;
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
@@ -477,6 +494,51 @@ async function refresh() {
 
 // Class rasters (like land cover) from /layers, also offered as base layers
 const classRasterUris = new Map();
+// Overlays from /layers, by id: where their tiles are, by language ("" for
+// the names as their sources have them)
+const overlayUris = new Map();
+
+// Where an overlay's tiles are in the language chosen. By default, in English
+// where the overlay has it: its sources' own names are often local ones
+// (Bayern, Nürnberg).
+const DEFAULT_LANGUAGE = "en";
+function overlayUri(uris) {
+    return uris.get(overlayLanguage || DEFAULT_LANGUAGE) ?? uris.get("");
+}
+
+// Between whole zooms MapLibre shows raster tiles of the nearest zoom,
+// shrunk or enlarged to fit: by default from 71% to 141% of their size, and
+// names drawn into them with it. This takes a zoom further out sooner, so
+// they show at 84% to 168%: never much smaller than they were drawn.
+const OVERLAY_ZOOM_BIAS = 0.25;
+
+// Draw an overlay over everything else, or stop. Always with twice the
+// pixels: names stay sharp enlarged on any screen, and shrunk on high
+// density ones.
+function showOverlay(id, shown) {
+    if (!mapLoaded) {
+        map.once("load", () => showOverlay(id, shown));
+        return;
+    }
+    const name = `overlay-${id}`;
+    if (map.getLayer(name)) map.removeLayer(name);
+    if (map.getSource(name)) map.removeSource(name);
+    if (!shown || !overlayUris.has(id)) return;
+    const uris = overlayUris.get(id);
+    map.addSource(name, {
+        type: "raster",
+        tiles: [`${overlayUri(uris)}/{z}/{x}/{y}@2x.png`],
+        // A tile size MapLibre takes the zoom of as a quarter zoom out
+        tileSize: 256 * 2 ** OVERLAY_ZOOM_BIAS,
+        maxzoom: 22,
+    });
+    // One zoom of tiles across the screen. With terrain on, MapLibre takes
+    // tiles farther from the camera from a zoom lower, even looking straight
+    // down, where the screen is wide: fine for imagery, but names drawn into
+    // those tiles show at twice the size.
+    map.setSourceTileLodParams(1, 3, name);
+    map.addLayer({ id: name, type: "raster", source: name, paint: { "raster-fade-duration": 0 } });
+}
 
 let mapLoaded = false;
 map.once("load", () => {
@@ -575,6 +637,12 @@ controls.innerHTML = `
     </select>
   </div>
   <div id="feature-hint" style="display: none; color: #666; font-size: 12px;"></div>
+  <div id="overlay-toggle" style="display: none; align-items: center; gap: 4px; margin-top: 5px;">
+    <label style="width: 80px;">Overlays</label>
+    <select id="overlay-language" title="The language of the overlays' names" style="display: none; order: 1;">
+      <option value="">Default</option>
+    </select>
+  </div>
 `;
 document.body.appendChild(controls);
 
@@ -683,6 +751,49 @@ try {
         btn.addEventListener("click", () => setBaseLayer(endpoint.name));
         noneButton.before(btn);
     }
+    // Overlays, each a button
+    const overlayToggle = document.getElementById("overlay-toggle");
+    const overlayLanguages = document.getElementById("overlay-language");
+    for (const layer of layers.items) {
+        const endpoints = (layer.endpoints ?? []).filter((e) => e.type === "overlay_wmts_simple_png");
+        if (!endpoints.length) continue;
+        // Same origin as the other sources: the listed URI is built from --base-url
+        const uris = new Map(
+            endpoints.map((e) => [e.name ?? "", new URL(e.uri, globalThis.location.href).pathname]),
+        );
+        overlayUris.set(layer.id, uris);
+        // Its languages, among those to choose from. The default is English
+        // where there is English, so English isn't listed apart.
+        if (uris.has(DEFAULT_LANGUAGE)) {
+            overlayLanguages.options[0].text = `Default (${DEFAULT_LANGUAGE})`;
+        }
+        for (const language of uris.keys()) {
+            const listed = [...overlayLanguages.options].some((option) => option.value === language);
+            if (listed || language === DEFAULT_LANGUAGE) continue;
+            overlayLanguages.add(new Option(language, language, false, language === overlayLanguage));
+            overlayLanguages.style.display = "";
+        }
+        const btn = document.createElement("button");
+        btn.textContent = layer.description || layer.id;
+        btn.classList.toggle("active", shownOverlays.has(layer.id));
+        btn.addEventListener("click", () => {
+            const shown = !shownOverlays.has(layer.id);
+            if (shown) shownOverlays.add(layer.id);
+            else shownOverlays.delete(layer.id);
+            btn.classList.toggle("active", shown);
+            showOverlay(layer.id, shown);
+            updateURL();
+        });
+        overlayToggle.appendChild(btn);
+        overlayToggle.style.display = "flex";
+        if (shownOverlays.has(layer.id)) showOverlay(layer.id, true);
+    }
+    overlayLanguages.addEventListener("change", () => {
+        overlayLanguage = overlayLanguages.value;
+        for (const id of shownOverlays) showOverlay(id, true);
+        updateURL();
+    });
+
     // The style may still be loading, so wait to change built-in layers
     if (classRasterUris.has(currentBaseLayer)) {
         setClassRaster(currentBaseLayer);

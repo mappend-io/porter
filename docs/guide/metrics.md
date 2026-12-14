@@ -72,6 +72,11 @@ these metrics.
   high rate against blocks built suggests increasing
   `VECTOR_SOURCE_CACHE_SIZE`.
 
+## Overlays
+
+- `porter_overlay_tiles_total`: [Overlay](/api/overlays) tiles served,
+  labeled by `zoom_level`. Empty tiles are counted too.
+
 ## Content transforms
 
 These are only emitted for `.glb` payloads from layers whose

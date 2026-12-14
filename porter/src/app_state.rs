@@ -1,6 +1,7 @@
 use crate::config::Config;
 use crate::heights::{BaseGlobeHeights, CellHeights, DEFAULT_HEIGHTS_ABOVE, DEFAULT_HEIGHTS_BELOW};
 use crate::layer_definition::LayerDefinition;
+use crate::overlay::OverlayDefinition;
 use anyhow::{Context, Result, anyhow, bail};
 use axum::http::StatusCode;
 use iri_string::types::{UriAbsoluteStr, UriReferenceStr};
@@ -23,6 +24,7 @@ pub struct AppState {
     pub raster_source_cache: terrarium::RasterSourceCache,
     pub base_globe_heights: BaseGlobeHeights,
     pub vector_tiles: crate::vector_tiles::VectorTiles,
+    pub overlays: crate::overlay::Overlays,
 }
 
 /// A file in the layer config folder
@@ -32,6 +34,9 @@ pub enum ConfigFile {
     /// An instance of a template, expanded into its layers, their ids
     /// `{file name}.{layer name}`
     Instance(Vec<LayerDefinition>),
+    /// An overlay, its id the file's name: not a layer of packages, but
+    /// vector files drawn as tiles
+    Overlay(Arc<OverlayDefinition>),
 }
 
 impl ConfigFile {
@@ -39,6 +44,7 @@ impl ConfigFile {
         match self {
             ConfigFile::Layer(def) => vec![def.id.clone()],
             ConfigFile::Instance(defs) => defs.iter().map(|def| def.id.clone()).collect(),
+            ConfigFile::Overlay(_) => vec![],
         }
     }
 }
@@ -104,6 +110,13 @@ async fn read_config_file(
     }
     let bytes = read_config_path(config, resource_loader, &format!("{name}.json")).await?;
     let json: serde_json::Value = serde_json::from_slice(&bytes)?;
+    if json.get("overlay").is_some() {
+        let mut overlay: OverlayDefinition =
+            serde_json::from_value(json).context("Not a valid overlay")?;
+        overlay.validate().map_err(anyhow::Error::msg)?;
+        overlay.id = name.to_string();
+        return Ok(ConfigFile::Overlay(Arc::new(overlay)));
+    }
     if json.get("template").is_none() {
         let mut def = serde_json::from_value::<LayerDefinition>(json)?;
         def.validate().map_err(anyhow::Error::msg)?;
@@ -163,6 +176,7 @@ impl AppState {
             (ConfigFile::Instance(_), None) => {
                 bail!("{name} is an instance: its layers are {name}.{{layer}}")
             }
+            (ConfigFile::Overlay(_), _) => bail!("{name} is an overlay, not a layer"),
         }
     }
 
@@ -196,6 +210,36 @@ impl AppState {
                 None
             }
         }
+    }
+
+    /// The overlay `id`, if a config file by that name is one
+    pub async fn get_overlay(&self, id: &str) -> Result<Arc<OverlayDefinition>> {
+        if !is_valid_identifier(id) {
+            bail!("Invalid id, must be a valid identifier");
+        }
+        match &*self.config_file(id).await? {
+            ConfigFile::Overlay(overlay) => Ok(overlay.clone()),
+            _ => bail!("{id} is not an overlay"),
+        }
+    }
+
+    /// The names of the files in the layer config folder, without `.json`
+    async fn config_file_names(&self) -> Result<Vec<String>> {
+        let root_uri = UriAbsoluteStr::new(&self.config.layer_config_uri)?;
+        let items = self
+            .resource_loader
+            .list_items_nonrecursive_async(root_uri)
+            .await?;
+        Ok(items
+            .into_iter()
+            .filter(|item| item.ends_with(".json"))
+            .filter_map(|item| {
+                std::path::Path::new(&item)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .map(|s| s.to_string())
+            })
+            .collect())
     }
 
     pub async fn get_layer_definition(&self, id: &str) -> Result<Arc<LayerDefinition>> {
@@ -291,27 +335,29 @@ impl AppState {
     /// doesn't take down the others. Failing to list the layer config URI is
     /// still an error.
     pub async fn get_layer_definitions(&self) -> Result<Vec<Arc<LayerDefinition>>> {
-        let root_uri = UriAbsoluteStr::new(&self.config.layer_config_uri)?;
+        Ok(self.get_layers_and_overlays().await?.0)
+    }
 
-        let names: Vec<String> = self
-            .resource_loader
-            .list_items_nonrecursive_async(root_uri)
-            .await?
-            .into_iter()
-            .filter(|item| item.ends_with(".json"))
-            .filter_map(|item| {
-                std::path::Path::new(&item)
-                    .file_stem()
-                    .and_then(|s| s.to_str())
-                    .map(|s| s.to_string())
-            })
-            .collect();
+    /// Every layer under the layer config URI that loads, as
+    /// `get_layer_definitions` gives them, and every overlay, from listing
+    /// the config files once
+    pub async fn get_layers_and_overlays(
+        &self,
+    ) -> Result<(Vec<Arc<LayerDefinition>>, Vec<Arc<OverlayDefinition>>)> {
+        let names = self.config_file_names().await?;
 
         let files = futures::future::join_all(names.into_iter().map(|name| async move {
             let file = self.config_file(&name).await;
             (name, file)
         }))
         .await;
+        let overlays = files
+            .iter()
+            .filter_map(|(_, file)| match &**file.as_ref().ok()? {
+                ConfigFile::Overlay(overlay) => Some(overlay.clone()),
+                _ => None,
+            })
+            .collect();
         let ids: Vec<String> = files
             .into_iter()
             .flat_map(|(name, file)| match file {
@@ -359,7 +405,7 @@ impl AppState {
                 tracing::warn!("{message}");
             }
         }
-        Ok(definitions)
+        Ok((definitions, overlays))
     }
 }
 
@@ -393,6 +439,7 @@ pub(crate) mod tests {
             &format!("file://{}/", layer_dir.display()),
         ]);
         AppState {
+            overlays: Default::default(),
             vector_tiles: crate::vector_tiles::VectorTiles::new(
                 config.vector_source_cache_size.as_u64(),
                 config.vector_tile_cache_size.as_u64(),
