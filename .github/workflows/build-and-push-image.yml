@@ -38,15 +38,37 @@ jobs:
         if: github.ref_type == 'tag'
         run: cargo set-version --workspace "${GITHUB_REF_NAME#v}"
 
+      # metadata-action sees only the tag being built, so it would move
+      # :latest to any release: an older line's patch too. Whether this is the
+      # newest release (vX.Y.Z) there is, it's told here.
+      - name: Is this the newest release
+        id: release
+        if: github.ref_type == 'tag'
+        run: |
+          newest=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/||' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          echo "Newest release: $newest"
+          if [ "$newest" = "$GITHUB_REF_NAME" ]; then
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "newest=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Tags: :1.2.3 for a release, :main for main, :sha-abc1234 for either.
+      # :latest is the action's own (latest=auto): set by a release's semver
+      # tag, but not a pre-release's (v1.2.0-rc.1), and not by a branch. It's
+      # switched off for a release that isn't the newest.
       - name: Extract metadata
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          flavor: |
+            latest=${{ steps.release.outputs.newest == 'false' && 'false' || 'auto' }}
           tags: |
-            type=sha,format=short
-            type=raw,value=latest
             type=semver,pattern={{version}}
+            type=ref,event=branch
+            type=sha,format=short
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
