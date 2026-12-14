@@ -45,6 +45,7 @@ export default defineConfig({
           { text: 'WMTS Simple imagery', link: '/api/wmts-simple-imagery' },
           { text: 'Mapzen Terrarium elevation', link: '/api/mapzen-terrarium-elevation' },
           { text: 'OGC API - Features', link: '/api/ogc-api-features' },
+          { text: 'Vector tiles (PMTiles)', link: '/api/vector-tiles' },
         ]
       }
     ],

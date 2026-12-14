@@ -53,6 +53,25 @@ these metrics.
 - `porter_wmts_class_tiles_total`: WMTS Simple class raster tiles served,
   labeled by `zoom_level`. Empty fallback tiles are counted too.
 
+## Vector tiles
+
+- `porter_pmtiles_ranges_total`: Byte ranges of [PMTiles
+  archives](/api/vector-tiles) served: headers, directories and tiles
+- `porter_vector_tile_blocks_total`: Blocks of vector tiles built, labeled by
+  `zoom_level`. A block is built when its directory or one of its tiles is
+  read and it isn't in the vector tile cache. A steady rate for an area
+  already viewed suggests increasing `VECTOR_TILE_CACHE_SIZE`.
+- `porter_vector_tiles_total`: Vector tiles with features built in those
+  blocks, labeled by `zoom_level`
+- `porter_vector_package_indexes_total`: Packages whose tilesets were read
+  to find their source tiles
+- `porter_vector_source_prefetches_total`: GeoJSON source tiles read ahead
+  from S3, around the blocks built, into the archive entry cache
+- `porter_vector_source_cells_total`: GeoJSON source tiles read and parsed for
+  them. Source tiles already in the vector source cache aren't counted, so a
+  high rate against blocks built suggests increasing
+  `VECTOR_SOURCE_CACHE_SIZE`.
+
 ## Content transforms
 
 These are only emitted for `.glb` payloads from layers whose

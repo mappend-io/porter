@@ -2877,6 +2877,7 @@ dependencies = [
  "clap",
  "dotenvy",
  "flate2",
+ "foldhash",
  "futures",
  "geojson",
  "glam",

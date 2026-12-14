@@ -22,6 +22,7 @@ pub struct AppState {
     pub inline_owt_referenced_models_sources: crate::inline_owt_referenced_models::SourceCache,
     pub raster_source_cache: terrarium::RasterSourceCache,
     pub base_globe_heights: BaseGlobeHeights,
+    pub vector_tiles: crate::vector_tiles::VectorTiles,
 }
 
 /// A file in the layer config folder
@@ -363,7 +364,7 @@ impl AppState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use clap::Parser;
     use resource_io::ResourceLoaderConfig;
@@ -383,7 +384,7 @@ mod tests {
         "assetId": 0
     }"#;
 
-    async fn state(layer_dir: &std::path::Path) -> AppState {
+    pub(crate) async fn state(layer_dir: &std::path::Path) -> AppState {
         let config = Config::parse_from([
             "porter",
             "--base-url",
@@ -392,6 +393,10 @@ mod tests {
             &format!("file://{}/", layer_dir.display()),
         ]);
         AppState {
+            vector_tiles: crate::vector_tiles::VectorTiles::new(
+                config.vector_source_cache_size.as_u64(),
+                config.vector_tile_cache_size.as_u64(),
+            ),
             raster_source_cache: terrarium::RasterSourceCache::new(
                 config.raster_source_cache_size.as_u64(),
             ),

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "maplibre-gl": "^6.21.0",
+    "pmtiles": "^4.5.0",
     "s2js": "^1.44.0",
     "vgrid-maplibre": "^1.1.22"
   },

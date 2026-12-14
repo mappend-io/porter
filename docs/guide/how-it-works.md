@@ -40,6 +40,25 @@ Most use QuickCache, which evicts with a CLOCK-PRO-style policy.
   imagery) is kept and shared, and concurrent tiles that need the same source
   wait for one decode. Missing sources are remembered too, since every tile
   overlapping one would otherwise look for it again.
+- **Vector sources** (moka, `VECTOR_SOURCE_CACHE_SIZE`, default `512MiB`).
+  [Vector tiles](/api/vector-tiles) are cut from a layer's GeoJSON source
+  tiles, each of which reaches into several tiles at every zoom. A source tile
+  is read as an exact range of its archive, like referenced models, parsed
+  once, and kept with its points already projected, in about half the memory
+  of its JSON for a navmesh tile. Which source tiles reach into a tile is
+  read from each package's tileset, whose tiles bound the features they
+  hold, and kept (up to 64MiB of them): a package that isn't there is
+  remembered for a minute.
+- **Vector tiles** (moka, `VECTOR_TILE_CACHE_SIZE`, default `256MiB`). Tiles
+  are built a block at a time (up to 16 neighbors), when a client reads the
+  block's directory from the layer's PMTiles archive, and kept gzipped for the
+  requests for the tiles that follow. A block built again later is the same
+  bytes. Building a block of an S3 source also reads the source tiles of the
+  ground around it, eight times as many, into the archive entry cache: still
+  compressed, a twentieth of what they take parsed, and there when a view
+  moves on to them. Blocks built where a package is missing are kept for a minute, and
+  the missing package itself is remembered for as long, so a layer that covers
+  the world isn't looking for the same absent packages on every request.
 - **Base globe heights** (moka, up to 300k tiles). The heights of each base
   globe tile, by cell, from the base globe tileset files read for the tiles
   Porter builds. A global base globe down to L7 is about 131k tiles.
@@ -69,8 +88,10 @@ decompressed, and compressed again if the client accepts another encoding.
 
 # HTTP caching
 
-Tile, content and raster responses are addressed by layer hash, so successful
-ones are sent with `Cache-Control: public, max-age=31536000, immutable`. Layer
+Tile, content and raster responses are addressed by layer hash, so
+successful ones are sent with `Cache-Control: public, max-age=31536000, immutable`. So are
+ranges of a layer's PMTiles archive, except where a package is missing: those
+are cached for a minute, like a 404. Layer
 lists and root tilesets use `public, max-age=24`. Missing data (404) is cached
 for a minute, so clients and CDNs asking again for an area without data don't
 send Porter back to the source each time. Other error responses are sent with

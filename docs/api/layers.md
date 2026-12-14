@@ -40,6 +40,7 @@ GET /layers
 | --- | --- |
 | `3d_tiles` | See [3D Tiles](/api/3d-tiles) |
 | `ogc_api_features` | See [OGC API - Features](/api/ogc-api-features) |
+| `features_pmtiles_mvt` | A GeoJSON layer's features as vector tiles, in a PMTiles archive read by byte range. The URI has the layer's hash in it, and changes when the layer does. See [Vector tiles (PMTiles)](/api/vector-tiles) |
 | `imagery_wmts_simple_jpg` | See [WMTS Simple Imagery](/api/wmts-simple-imagery) |
 | `elevation_mapzen_terrarium_rgb_png` | See [Mapzen Terrarium Elevation](/api/mapzen-terrarium-elevation) |
 | `classes_wmts_simple_png` | A class raster, like land cover, as WMTS Simple PNG tiles colored by class, named by the endpoint's `name`: `{uri}/{z}/{x}/{y}.png`. See `classRasters` in [Layer definitions](/guide/layer-definitions). |
@@ -65,6 +66,10 @@ GET /layers
         {
           "type": "ogc_api_features",
           "uri": "http://localhost:3200/features/collections/my-dataset.Population.BuildingPnt/items"
+        },
+        {
+          "type": "features_pmtiles_mvt",
+          "uri": "http://localhost:3200/pmtiles/my-dataset.Population.BuildingPnt/5f0c1d2e9a7b4c36.pmtiles"
         }
       ]
     },

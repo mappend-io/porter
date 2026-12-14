@@ -100,7 +100,7 @@ pub async fn get_package_tileset(
 }
 
 /// The S2 cell a tile names in its `MAXAR_grid` extension, if any
-fn maxar_grid_cell(tile: &tiles3d::Tile) -> Option<CellID> {
+pub fn maxar_grid_cell(tile: &tiles3d::Tile) -> Option<CellID> {
     let grid = tile
         .root_property
         .get_extension::<TileExtMaxarGrid>("MAXAR_grid")?;

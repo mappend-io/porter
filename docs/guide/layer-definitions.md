@@ -59,6 +59,26 @@ locate source content. To accomplish this, several key elements are necessary:
   (`OWT_MDL`): serve each cell's models at this level as one bundle (see
   [Model bundles](/api/3d-tiles#model-bundles)). At or below the content level;
   14 suits buildings.
+- `vectorTileMinZoom`, `vectorTileMaxZoom`: Optional, for GeoJSON layers: the
+  Web Mercator zooms of the layer's [vector tiles](/api/vector-tiles). By
+  default the deepest is the content level plus 2 (14 for level 12 content,
+  whose tiles are about the size of zoom 14's), up to 15, and the lowest is
+  two zooms out from it (12). A lower `vectorTileMinZoom` shows a layer from
+  farther out, at four times the source tiles read and features sent per tile
+  for each zoom: lower it for sparse layers like boundaries, raise it for
+  dense ones. It can be at most six zooms out from the content level's zoom
+  (8 for level 12 content), where a tile is over several packages: boundaries
+  build in milliseconds there, and a navmesh not at all, since a tile that
+  would be cut from more than 1,024 source tiles is left out.
+- `vectorTileProperties`: Optional, for GeoJSON layers: which of the
+  features' properties are in the layer's vector tiles. Name the ones to
+  keep, `{ "include": ["F_CODE", "HGT"] }`, or the ones to leave out,
+  `{ "exclude": ["UFI", "FUFI"] }`; not both. All of them if not given, and
+  none with an empty `include`. Leaving out the identifiers each feature has
+  of its own makes tiles several times smaller and quicker to build (see
+  [what a tile costs](/api/vector-tiles#what-a-tile-costs)), and features
+  left with the same properties become one feature in a tile. The layer's
+  other endpoints still have every property.
 - `description`: An optional string to include in the layer list.
 - `assetId`: For emulation, a numeric ID for this asset. Be sure to use a unique
   value for each layer.
@@ -314,6 +334,10 @@ How models are served depends on how the packs hold them:
   the geometric error rising on the way down.
 - `include`, `exclude`: Optional lists of layer names (`Population.BuildingPnt`)
   to serve only, or to leave out.
+- `vectorTileProperties`: Optional, every vector layer's
+  `vectorTileProperties`, e.g. `{ "exclude": ["UFI", "FUFI"] }` to leave the
+  features' identifiers out of every layer's vector tiles. A layer's own in
+  `layers` is used over it.
 - `layers`: Optional fields to set on layers' definitions, by layer name, e.g.
   `{ "Population.BuildingPnt": { "heightsAbove": 300, "assetId": 5 } }`.
 

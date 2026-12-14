@@ -60,6 +60,15 @@ pub struct Config {
     #[arg(long, env, default_value = "512MiB")]
     pub raster_source_cache_size: ByteSize,
 
+    /// Bound cache of parsed vector source tiles (GeoJSON), which vector tiles
+    /// are cut from
+    #[arg(long, env, default_value = "512MiB")]
+    pub vector_source_cache_size: ByteSize,
+
+    /// Bound cache of built vector tiles, read as ranges of PMTiles archives
+    #[arg(long, env, default_value = "256MiB")]
+    pub vector_tile_cache_size: ByteSize,
+
     /// TLS certificate file path
     #[arg(long, env = "TLS_CERT", requires = "tls_key")]
     pub tls_cert: Option<String>,

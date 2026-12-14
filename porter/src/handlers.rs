@@ -5,8 +5,9 @@ use crate::inline_owt_referenced_models;
 use crate::model_bundles;
 use crate::tiles3d;
 use crate::utils::{get_package_tileset, read_error_status, sniff_content_type};
+use crate::vector_tiles;
 use anyhow::Result;
-use axum::http::{HeaderMap, HeaderValue, header};
+use axum::http::{HeaderMap, HeaderValue, Method, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Json, extract::Path, extract::Query, extract::State, http::StatusCode};
 use iri_string::types::{UriAbsoluteStr, UriReferenceStr};
@@ -111,6 +112,14 @@ pub async fn get_layers(
                     name: None,
                     r#type: "ogc_api_features".to_string(),
                     uri: public_url(&format!("features/collections/{}/items", layer.id,))?,
+                });
+            }
+
+            if let Some(path) = vector_tiles::Archive::path_of(layer) {
+                endpoints.push(LayerItemEndpoint {
+                    name: None,
+                    r#type: "features_pmtiles_mvt".to_string(),
+                    uri: public_url(&path)?,
                 });
             }
 
@@ -471,6 +480,128 @@ pub async fn get_base_globe_terrain_payload(
     counter!("porter_low_res_globe_passthrough_tiles_total").increment(1);
 
     entry_response(&paths.rest, entry, &request_headers).await
+}
+
+#[derive(Deserialize)]
+pub struct GetPmtilesPaths {
+    pub id: String,
+    // `{hash}.pmtiles`
+    pub file: String,
+}
+
+/// The most bytes one request is answered with. A tile is at most
+/// `pmtiles::TILE_SLOT` of them, and clients ask for a tile or less.
+const PMTILES_MAX_RANGE_LEN: u64 = 2 * crate::pmtiles::TILE_SLOT;
+
+/// The first range of a `Range` header, as a start and a length within a
+/// file of `total` bytes. `None` if it isn't a range of bytes of the file.
+fn parse_byte_range(range: &str, total: u64) -> Option<(u64, u64)> {
+    let ranges = range.trim().strip_prefix("bytes=")?;
+    let (start, end) = ranges.split(',').next()?.trim().split_once('-')?;
+    if start.is_empty() {
+        // The last so many bytes
+        let len = end.parse::<u64>().ok().filter(|len| *len > 0)?.min(total);
+        return Some((total - len, len));
+    }
+    let start = start.parse::<u64>().ok().filter(|start| *start < total)?;
+    let end = match end {
+        "" => total - 1,
+        end => end.parse::<u64>().ok()?.min(total - 1),
+    };
+    (start <= end).then(|| (start, end - start + 1))
+}
+
+/// A GeoJSON layer's vector tiles, as a PMTiles archive read by byte range.
+/// The archive isn't stored: each range is built as it's asked for (see
+/// `pmtiles` and `vector_tiles`).
+pub async fn get_pmtiles(
+    State(app_state): State<AppState>,
+    Path(paths): Path<GetPmtilesPaths>,
+    method: Method,
+    request_headers: HeaderMap,
+) -> Result<Response, StatusCode> {
+    let layer_def = app_state
+        .get_layer_definition(&paths.id)
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    let archive = vector_tiles::Archive::of(&layer_def)
+        .ok_or(StatusCode::NOT_FOUND)?
+        .map_err(|e| {
+            tracing::warn!("Layer {} has no vector tiles: {e}", layer_def.id);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+    // Ranges only make sense within one version of the archive: a client
+    // with directories of another would read tiles at the wrong lengths
+    if paths.file.strip_suffix(".pmtiles") != Some(&archive.hash) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    let total = archive.layout.total_len();
+    let mut headers = HeaderMap::new();
+    headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/vnd.pmtiles"),
+    );
+    let header_value = |value: String| {
+        HeaderValue::from_str(&value).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+    };
+    headers.insert(header::ETAG, header_value(format!("\"{}\"", archive.hash))?);
+
+    if method == Method::HEAD {
+        headers.insert(header::CONTENT_LENGTH, header_value(total.to_string())?);
+        return Ok(headers.into_response());
+    }
+    let Some(range) = request_headers.get(header::RANGE) else {
+        // The whole file is petabytes of mostly nothing
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/plain; charset=utf-8"),
+        );
+        return Ok((
+            StatusCode::BAD_REQUEST,
+            headers,
+            "A PMTiles archive Porter builds as it's read: ask for a range of bytes\n",
+        )
+            .into_response());
+    };
+    let Some((start, len)) = range
+        .to_str()
+        .ok()
+        .and_then(|range| parse_byte_range(range, total))
+    else {
+        headers.insert(
+            header::CONTENT_RANGE,
+            header_value(format!("bytes */{total}"))?,
+        );
+        return Ok((StatusCode::RANGE_NOT_SATISFIABLE, headers).into_response());
+    };
+
+    let body = app_state
+        .vector_tiles
+        .read(
+            &app_state,
+            &layer_def,
+            &archive,
+            start,
+            len.min(PMTILES_MAX_RANGE_LEN),
+        )
+        .await?;
+    // A range can be answered with less than it asked for, and says so
+    let end = start + body.bytes.len() as u64 - 1;
+    headers.insert(
+        header::CONTENT_RANGE,
+        header_value(format!("bytes {start}-{end}/{total}"))?,
+    );
+    if !body.complete {
+        // As briefly as a 404: a package that isn't there yet would change it
+        headers.insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, max-age=60"),
+        );
+    }
+    counter!("porter_pmtiles_ranges_total").increment(1);
+    Ok((StatusCode::PARTIAL_CONTENT, headers, body.bytes).into_response())
 }
 
 #[derive(Debug, Deserialize)]
@@ -988,6 +1119,197 @@ pub async fn get_features_items(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::middleware::cache_forever;
+    use crate::vector_tiles::tests::{LAT, LON, fixture, tile_at, triangle};
+    use axum::body::Body;
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    #[test]
+    fn byte_ranges_are_read_from_range_headers() {
+        assert_eq!(parse_byte_range("bytes=0-16383", 1000), Some((0, 1000)));
+        assert_eq!(parse_byte_range("bytes=0-16383", 100_000), Some((0, 16384)));
+        assert_eq!(parse_byte_range("bytes=500-599", 1000), Some((500, 100)));
+        assert_eq!(parse_byte_range("bytes=999-", 1000), Some((999, 1)));
+        assert_eq!(parse_byte_range("bytes=-10", 1000), Some((990, 10)));
+        assert_eq!(parse_byte_range("bytes=-5000", 1000), Some((0, 1000)));
+        // The first of several
+        assert_eq!(parse_byte_range("bytes=5-9, 20-29", 1000), Some((5, 5)));
+        for unsatisfiable in [
+            "bytes=1000-",
+            "bytes=1000-2000",
+            "bytes=9-5",
+            "bytes=-0",
+            "bytes=",
+            "bytes=a-b",
+            "bytes=-",
+            "items=0-5",
+            "0-5",
+            "bytes=99999999999999999999-",
+        ] {
+            assert_eq!(
+                parse_byte_range(unsatisfiable, 1000),
+                None,
+                "{unsatisfiable}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn pmtiles_archives_are_served_by_range() {
+        let fixture = fixture("pmtiles-handler", &[triangle(LON, LAT, 31)]).await;
+        let app = axum::Router::new()
+            .route("/pmtiles/{id}/{file}", axum::routing::get(get_pmtiles))
+            .route_layer(axum::middleware::from_fn(cache_forever))
+            .with_state(fixture.app.clone())
+            .layer(tower_http::compression::CompressionLayer::new());
+        let path = format!("/{}", fixture.archive.path("navmesh"));
+        let total = fixture.archive.layout.total_len();
+        let request = |method: &str, path: &str, range: Option<String>| {
+            let mut request = Request::builder()
+                .method(method)
+                .uri(path)
+                // As clients that aren't browsers send with ranges too
+                .header(header::ACCEPT_ENCODING, "gzip, zstd");
+            if let Some(range) = range {
+                request = request.header(header::RANGE, range);
+            }
+            let app = app.clone();
+            async move {
+                let response = app
+                    .oneshot(request.body(Body::empty()).unwrap())
+                    .await
+                    .unwrap();
+                let (parts, body) = response.into_parts();
+                let body = axum::body::to_bytes(body, usize::MAX).await.unwrap();
+                (parts.status, parts.headers, body)
+            }
+        };
+        let header_of = |headers: &HeaderMap, name: header::HeaderName| {
+            headers.get(name).map(|v| v.to_str().unwrap().to_string())
+        };
+        const FOREVER: &str = "public, max-age=31536000, immutable";
+
+        // The layer list says where the archive is, for vector layers
+        let Json(listed) = get_layers(State(fixture.app.clone())).await.unwrap();
+        let archive_uris = |id: &str| -> Vec<String> {
+            let item = listed.items.iter().find(|item| item.id == id).unwrap();
+            item.endpoints
+                .iter()
+                .filter(|e| e.r#type == "features_pmtiles_mvt")
+                .map(|e| e.uri.clone())
+                .collect()
+        };
+        assert_eq!(
+            archive_uris("navmesh"),
+            [format!("http://localhost:3200{path}")]
+        );
+        assert!(archive_uris("terrain").is_empty());
+
+        // The start of the file, as clients first ask
+        let (status, headers, body) = request("GET", &path, Some("bytes=0-16383".into())).await;
+        assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+        assert_eq!(&body[..8], b"PMTiles\x03");
+        assert_eq!(body.len(), 16384);
+        assert_eq!(
+            header_of(&headers, header::CONTENT_RANGE),
+            Some(format!("bytes 0-16383/{total}"))
+        );
+        assert_eq!(
+            header_of(&headers, header::ETAG),
+            Some(format!("\"{}\"", fixture.archive.hash))
+        );
+        assert_eq!(
+            header_of(&headers, header::ACCEPT_RANGES).as_deref(),
+            Some("bytes")
+        );
+        assert_eq!(
+            header_of(&headers, header::CACHE_CONTROL).as_deref(),
+            Some(FOREVER)
+        );
+        // Ranges are of the file as it is: never compressed on the way
+        assert_eq!(header_of(&headers, header::CONTENT_ENCODING), None);
+
+        // A tile, by the range its block's directory gives
+        let (x, y) = tile_at(14, LON, LAT);
+        let ((at, len), directory) = fixture.block_directory(14, x, y).await;
+        let range = |at: u64, len: u64| Some(format!("bytes={at}-{}", at + len - 1));
+        let (status, headers, body) = request("GET", &path, range(at, len)).await;
+        assert_eq!(
+            (status, body.len() as u64),
+            (StatusCode::PARTIAL_CONTENT, len)
+        );
+        assert_eq!(
+            header_of(&headers, header::CACHE_CONTROL).as_deref(),
+            Some(FOREVER)
+        );
+        let tile_offset = fixture.header().await.tile_offset;
+        let entry = directory[0];
+        let (status, headers, body) = request(
+            "GET",
+            &path,
+            range(tile_offset + entry.offset, entry.length),
+        )
+        .await;
+        assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+        assert_eq!(header_of(&headers, header::CONTENT_ENCODING), None);
+        let tile = crate::mvt::decode::tile(&crate::pmtiles::tests::gunzip(&body));
+        assert_eq!(tile[0].features.len(), 1);
+
+        // Where a package may yet come, what's there now is kept only briefly
+        let (x, y) = tile_at(14, 100.0, 10.0);
+        let ((at, len), _) = fixture.block_directory(14, x, y).await;
+        let (status, headers, _) = request("GET", &path, range(at, len)).await;
+        assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+        assert_eq!(
+            header_of(&headers, header::CACHE_CONTROL).as_deref(),
+            Some("public, max-age=60")
+        );
+
+        // More than a request is answered with: as much as is, saying so
+        let (status, headers, body) =
+            request("GET", &path, Some(format!("bytes={tile_offset}-"))).await;
+        assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+        assert_eq!(body.len() as u64, PMTILES_MAX_RANGE_LEN);
+        assert_eq!(
+            header_of(&headers, header::CONTENT_RANGE),
+            Some(format!(
+                "bytes {tile_offset}-{}/{total}",
+                tile_offset + PMTILES_MAX_RANGE_LEN - 1
+            ))
+        );
+
+        // The file's size, without reading it
+        let (status, headers, body) = request("HEAD", &path, None).await;
+        assert_eq!((status, body.len()), (StatusCode::OK, 0));
+        assert_eq!(
+            header_of(&headers, header::CONTENT_LENGTH),
+            Some(total.to_string())
+        );
+
+        // Not the whole file, nor what isn't in it, nor another version's ranges
+        let (status, _, _) = request("GET", &path, None).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, headers, _) = request("GET", &path, Some(format!("bytes={total}-"))).await;
+        assert_eq!(status, StatusCode::RANGE_NOT_SATISFIABLE);
+        assert_eq!(
+            header_of(&headers, header::CONTENT_RANGE),
+            Some(format!("bytes */{total}"))
+        );
+        for missing in [
+            "/pmtiles/navmesh/0000000000000000.pmtiles".to_string(),
+            format!("/pmtiles/navmesh/{}", fixture.archive.hash),
+            format!("/pmtiles/terrain/{}.pmtiles", fixture.archive.hash),
+            format!("/pmtiles/nothing/{}.pmtiles", fixture.archive.hash),
+        ] {
+            let (status, headers, _) = request("GET", &missing, Some("bytes=0-9".into())).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{missing}");
+            assert_eq!(
+                header_of(&headers, header::CACHE_CONTROL).as_deref(),
+                Some("public, max-age=60")
+            );
+        }
+    }
 
     #[test]
     fn content_uris_stay_inside_their_package() {

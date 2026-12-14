@@ -36,6 +36,10 @@ pub struct Instance {
     /// package level. 131072 for Refined packs built before December 2026.
     #[serde(default)]
     pub root_geometric_error: Option<f64>,
+    /// Every vector layer's `vectorTileProperties`: which of its features'
+    /// properties are in its vector tiles, like `{ "exclude": ["UFI"] }`
+    #[serde(default)]
+    pub vector_tile_properties: Option<Value>,
     /// Fields set on a layer's config over the template's, by layer name:
     /// `{ "Population.BuildingMdl": { "assetId": 5, "heightsAbove": 300 } }`
     #[serde(default)]
@@ -140,6 +144,10 @@ impl Instance {
                 };
                 config.insert("description".into(), json!(full));
             }
+            let is_vector = config.get("sourceS2ContentExtension") == Some(&json!("geojson"));
+            if let Some(properties) = self.vector_tile_properties.as_ref().filter(|_| is_vector) {
+                config.insert("vectorTileProperties".into(), properties.clone());
+            }
             if let Some(overrides) = self.layers.get(&layer.name) {
                 for (key, value) in overrides {
                     config.insert(key.clone(), value.clone());
@@ -202,6 +210,7 @@ mod tests {
                     json!({
                         "description": "Population: Building points",
                         "sourceUriContentTemplate": "{SOURCE_ROOT}vectors/Population/BuildingPnt.3tz",
+                        "sourceS2ContentExtension": "geojson",
                         "heightsLayer": "{INSTANCE}.terrain",
                         "rootGeometricError": 16384.0,
                     }),
@@ -235,6 +244,7 @@ mod tests {
             json!({
                 "description": "Population: Building points",
                 "sourceUriContentTemplate": "s3://bucket/ngc/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/vectors/Population/BuildingPnt.3tz",
+                "sourceS2ContentExtension": "geojson",
                 "heightsLayer": "ngc.terrain",
                 "rootGeometricError": 16384.0,
                 "sourceS2ContentCoverageTokens": ["1", "3"],
@@ -275,6 +285,28 @@ mod tests {
 
         older["rootGeometricError"] = json!(0.0);
         assert!(instance(older).expand("ngc", &template()).is_err());
+    }
+
+    #[test]
+    fn instances_can_say_which_properties_their_vector_tiles_have() {
+        let mut json = r8v2();
+        json["vectorTileProperties"] = json!({ "exclude": ["UFI", "FUFI"] });
+        let layers = instance(json.clone()).expand("ngc", &template()).unwrap();
+        // The vector layers', not terrain's
+        assert_eq!(layers[0].config.get("vectorTileProperties"), None);
+        assert_eq!(
+            layers[1].config["vectorTileProperties"],
+            json!({ "exclude": ["UFI", "FUFI"] })
+        );
+        // A layer's own still wins
+        json["layers"] = json!({
+            "Population.BuildingPnt": { "vectorTileProperties": { "include": ["HGT"] } }
+        });
+        let layers = instance(json).expand("ngc", &template()).unwrap();
+        assert_eq!(
+            layers[1].config["vectorTileProperties"],
+            json!({ "include": ["HGT"] })
+        );
     }
 
     #[test]

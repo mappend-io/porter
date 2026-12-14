@@ -91,6 +91,16 @@ pub struct LayerDefinition {
     /// Meters above the base globe's heights
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heights_above: Option<f64>,
+    /// The Web Mercator zooms vector tiles are built for, for a GeoJSON layer.
+    /// From the content level if not given: see `vector_tile_zooms`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vector_tile_min_zoom: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vector_tile_max_zoom: Option<u8>,
+    /// Which of the features' properties are in a GeoJSON layer's vector
+    /// tiles: all of them, if not given
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vector_tile_properties: Option<VectorTileProperties>,
     /// The base globe giving heights, resolved from `heightsLayer` when the
     /// layer is loaded. Part of the hash, so a new one rebuilds the tiles.
     #[serde(skip)]
@@ -525,6 +535,56 @@ impl LayerDefinition {
         used
     }
 
+    /// The zoom whose tiles are about as large as source tiles of S2 `level`:
+    /// a level 12 cell is 2km across, as a zoom 14 tile is at the equator
+    fn vector_tile_zoom_of_level(level: i32) -> u8 {
+        (level + 2).clamp(0, crate::pmtiles::MAX_ZOOM as i32) as u8
+    }
+
+    /// The lowest zoom vector tiles can be built for from source tiles of S2
+    /// `level`: each zoom below the source's has four times the source
+    /// tiles under a tile, and six zooms below is every source tile of
+    /// several packages. Only a sparse layer, like boundaries, has few enough
+    /// of them that far out: a tile over too many is left out.
+    fn lowest_vector_tile_zoom(level: i32) -> u8 {
+        Self::vector_tile_zoom_of_level(level).saturating_sub(6)
+    }
+
+    /// The Web Mercator zooms vector tiles are built for, lowest and
+    /// deepest, for layers whose content is GeoJSON. Unless the layer says
+    /// otherwise, the deepest is the zoom whose tiles are as large as the
+    /// source tiles (clients draw closer views from it), and the lowest two
+    /// above, where a tile is cut from a few dozen source tiles.
+    pub fn vector_tile_zooms(&self) -> Option<(u8, u8)> {
+        if self.source_s2_content_extension != "geojson" {
+            return None;
+        }
+        let max_zoom = self
+            .vector_tile_max_zoom
+            .unwrap_or_else(|| Self::vector_tile_zoom_of_level(self.source_s2_content_max_level));
+        let min_zoom = self
+            .vector_tile_min_zoom
+            .unwrap_or_else(|| max_zoom.saturating_sub(2));
+        Some((min_zoom, max_zoom))
+    }
+
+    /// Which of its features' properties are in its vector tiles
+    pub fn vector_tile_property_filter(&self) -> crate::vector_source::PropertyFilter {
+        self.vector_tile_properties
+            .as_ref()
+            .map(VectorTileProperties::filter)
+            .unwrap_or_default()
+    }
+
+    /// The name of the layer in its vector tiles: the source layer's, like
+    /// `Navmesh64mSrf`, or the layer's id
+    pub fn vector_tile_layer_name(&self) -> String {
+        match self.source_layer() {
+            Some(layer) => layer.rsplit('/').next().unwrap_or(&layer).to_string(),
+            None => self.id.clone(),
+        }
+    }
+
     /// The source layer the packages hold, as Group/Layer, from the archive's
     /// path under their `vectors/` folder: `…/vectors/Navmesh/Navmesh64mSrf.3tz`
     /// is `Navmesh/Navmesh64mSrf`. `None` for other layers, like terrain.
@@ -596,6 +656,30 @@ fn grid_root_property(cell: s2::cellid::CellID, heights: &CellHeights) -> RootPr
             }
         })),
         ..RootProperty::default()
+    }
+}
+
+/// The properties of a layer's features that go into its vector tiles: only
+/// those named in `include`, or all but those named in `exclude`.
+/// `{ "exclude": ["UFI", "FUFI"] }` leaves out the identifiers that make every
+/// feature its own, and most of a tile's bytes.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct VectorTileProperties {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exclude: Option<Vec<String>>,
+}
+
+impl VectorTileProperties {
+    pub fn filter(&self) -> crate::vector_source::PropertyFilter {
+        use crate::vector_source::PropertyFilter;
+        match (&self.include, &self.exclude) {
+            (Some(include), _) => PropertyFilter::Only(include.iter().cloned().collect()),
+            (None, Some(exclude)) => PropertyFilter::Except(exclude.iter().cloned().collect()),
+            (None, None) => PropertyFilter::All,
+        }
     }
 }
 
@@ -762,6 +846,35 @@ impl LayerDefinition {
                 return Err(format!(
                     "modelBundleLevel {level} must be between the content level {} and 30",
                     self.source_s2_content_max_level
+                ));
+            }
+        }
+        if let Some(properties) = &self.vector_tile_properties {
+            if self.source_s2_content_extension != "geojson" {
+                return Err("vectorTileProperties is for GeoJSON layers".into());
+            }
+            if properties.include.is_some() && properties.exclude.is_some() {
+                return Err(
+                    "vectorTileProperties takes include or exclude, not both: name the \
+                     properties to keep, or those to leave out"
+                        .into(),
+                );
+            }
+        }
+        if self.vector_tile_min_zoom.is_some() || self.vector_tile_max_zoom.is_some() {
+            let Some((min_zoom, max_zoom)) = self.vector_tile_zooms() else {
+                return Err(
+                    "vectorTileMinZoom and vectorTileMaxZoom are for GeoJSON layers".into(),
+                );
+            };
+            let lowest = Self::lowest_vector_tile_zoom(max);
+            if !(lowest <= min_zoom && min_zoom <= max_zoom && max_zoom <= crate::pmtiles::MAX_ZOOM)
+            {
+                return Err(format!(
+                    "Vector tile zooms must satisfy {lowest} <= min {min_zoom} <= max {max_zoom} \
+                     <= {}: a tile below zoom {lowest} would be over dozens of packages of level \
+                     {max} source tiles",
+                    crate::pmtiles::MAX_ZOOM
                 ));
             }
         }
@@ -1227,6 +1340,91 @@ mod tests {
         layer.source_s2_content_extension = "glb".to_string();
         assert_eq!(layer.source_layer(), None);
         assert_eq!(layer.content_type(), "MESH");
+    }
+
+    #[test]
+    fn vector_tile_zooms_follow_the_content_level() {
+        let mut layer = tree_layer(serde_json::json!([]));
+        // Level 12 source tiles are about zoom 14 tiles
+        assert_eq!(layer.vector_tile_zooms(), Some((12, 14)));
+        assert_eq!(layer.vector_tile_layer_name(), "layer");
+        let hash = layer.hash();
+        layer.source_s2_content_max_level = 13;
+        assert_eq!(layer.vector_tile_zooms(), Some((13, 15)));
+        // No deeper than an archive can hold
+        layer.source_s2_content_max_level = 16;
+        assert_eq!(layer.vector_tile_zooms(), Some((13, 15)));
+        layer.source_s2_content_max_level = 12;
+        assert_eq!(layer.hash(), hash);
+
+        // As the layer says, each on its own
+        layer.vector_tile_min_zoom = Some(8);
+        assert_eq!(layer.vector_tile_zooms(), Some((8, 14)));
+        assert_eq!(layer.validate(), Ok(()));
+        assert_ne!(layer.hash(), hash);
+        layer.vector_tile_min_zoom = None;
+        layer.vector_tile_max_zoom = Some(15);
+        assert_eq!(layer.vector_tile_zooms(), Some((13, 15)));
+        assert_eq!(layer.validate(), Ok(()));
+
+        for (min_zoom, max_zoom) in [
+            (Some(7), None),
+            (Some(15), None),
+            (None, Some(16)),
+            (Some(14), Some(13)),
+        ] {
+            layer.vector_tile_min_zoom = min_zoom;
+            layer.vector_tile_max_zoom = max_zoom;
+            let error = layer.validate().unwrap_err();
+            assert!(error.contains("Vector tile zooms"), "{error}");
+        }
+
+        // Properties are named to keep, or to leave out
+        let properties = |json: serde_json::Value| {
+            let mut layer = layer.clone();
+            layer.vector_tile_min_zoom = None;
+            layer.vector_tile_max_zoom = None;
+            layer.vector_tile_properties = Some(serde_json::from_value(json).unwrap());
+            layer
+        };
+        let all = properties(serde_json::json!({}));
+        assert!(all.vector_tile_property_filter().keeps("UFI"));
+        assert_eq!(all.validate(), Ok(()));
+        let without = properties(serde_json::json!({ "exclude": ["UFI", "FUFI"] }));
+        let filter = without.vector_tile_property_filter();
+        assert!(!filter.keeps("UFI") && !filter.keeps("FUFI") && filter.keeps("HGT"));
+        assert_eq!(without.validate(), Ok(()));
+        let only = properties(serde_json::json!({ "include": ["HGT"] }));
+        let filter = only.vector_tile_property_filter();
+        assert!(filter.keeps("HGT") && !filter.keeps("UFI"));
+        assert_eq!(only.validate(), Ok(()));
+        // No properties at all is a choice too
+        let none = properties(serde_json::json!({ "include": [] }));
+        assert!(!none.vector_tile_property_filter().keeps("HGT"));
+        // It changes the tiles, and so the hash
+        assert_ne!(without.hash(), all.hash());
+        assert_ne!(without.hash(), only.hash());
+        let both = properties(serde_json::json!({ "include": ["HGT"], "exclude": ["UFI"] }));
+        assert!(both.validate().unwrap_err().contains("not both"));
+        assert!(
+            serde_json::from_value::<VectorTileProperties>(serde_json::json!({ "only": [] }))
+                .is_err()
+        );
+        let mut terrain = without.clone();
+        terrain.source_s2_content_extension = "glb".to_string();
+        assert!(terrain.validate().unwrap_err().contains("GeoJSON layers"));
+
+        // The name of the layer in the tiles is the source layer's
+        layer.source_uri_content_template = "s3://bucket/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/vectors/Navmesh/Navmesh64mSrf.3tz".to_string();
+        assert_eq!(layer.vector_tile_layer_name(), "Navmesh64mSrf");
+
+        // Only GeoJSON is cut into vector tiles
+        layer.source_s2_content_extension = "glb".to_string();
+        assert_eq!(layer.vector_tile_zooms(), None);
+        assert!(layer.validate().unwrap_err().contains("GeoJSON layers"));
+        layer.vector_tile_min_zoom = None;
+        layer.vector_tile_max_zoom = None;
+        assert_eq!(layer.validate(), Ok(()));
     }
 
     #[test]

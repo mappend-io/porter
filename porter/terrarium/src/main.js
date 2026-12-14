@@ -3,6 +3,7 @@ import * as maplibregl from "maplibre-gl";
 // MapLibre starts its worker from a file: one of the viewer's own, for the CSP
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { PMTiles, Protocol } from "pmtiles";
 import S2Grid from "vgrid-maplibre/S2/S2Grid";
 
 const id = globalThis.location.pathname.split("/").filter(Boolean)[1];
@@ -24,6 +25,72 @@ function getInitialView() {
     };
 }
 
+// How see-through polygons are filled, and their outlines from afar and
+// close up: from afar an outline is as faint as the fill, where a tile holds
+// tens of thousands of polygons a pixel or two across
+const FILL_ALPHA = 0.4;
+const OUTLINE_ALPHA_FAR = 0.4;
+const OUTLINE_ALPHA_NEAR = 0.9;
+// From this zoom polygons get a wider outline, as a line layer. That layer
+// is most of what a dense tile costs to prepare (two thirds of a navmesh
+// tile's time), so tiles from farther out are left without it.
+const WIDE_OUTLINE_ZOOM = 14;
+
+// Lines and points by zoom: hairlines, half see-through, from afar, growing
+// to full weight close up. Each zoom in doubles the scale, so widths grow by
+// a constant factor a zoom (exponential), as map styles draw roads.
+const byZoom = (base, ...stops) => ["interpolate", ["exponential", base], ["zoom"], ...stops];
+const LINE_WIDTH = byZoom(1.5, 8, 0.3, 11, 0.5, 13, 1, 15, 2, 17, 3.5, 19, 6);
+const LINE_OPACITY = byZoom(1, 8, 0.35, 11, 0.5, 13, 0.85, 14, 1);
+const POINT_RADIUS = byZoom(1.5, 8, 1.5, 12, 2.5, 14, 4, 18, 7);
+const POINT_STROKE = byZoom(1, 10, 0, 13, 1);
+const FILL_OPACITY = byZoom(1, 8, 0.6, 12, 1);
+
+// Navmesh terrain types' colors, by TERRAIN_TYPE. This should be moved into
+// layer definitions and exposed instead!
+const TERRAIN_COLORS = [
+    0, "transparent", // None
+    1, "#a3e4d7",     // Land
+    2, "#c3b091",     // Hill
+    3, "#808b96",     // Mountain
+    4, "#3498db",     // Water
+    5, "#e67e22",     // Urban
+    6, "#34495e",     // Road
+    7, "#2980b9",     // Ocean
+    8, "#7fb3d5",     // Bathymetry littoral
+    9, "#5499c7",     // Bathy ocean
+    10, "#154360",    // Bathy deep ocean
+    11, "#1a5276",    // Ocean shipping lanes
+    12, "#229954",    // Forest
+    13, "#5d6d7e",    // Impassable mountains
+    14, "#82e0aa",    // Terrain tree cover sparse
+    15, "#196f3d",    // Dense
+    16, "#f5b041",    // Suburban
+    17, "#d35400",    // Downtown
+    18, "#f1c40f",    // Cropland
+    19, "#b9770e",    // Shrubland
+    20, "#d98880",    // Bare
+    21, "#ffffff",    // Snow ice
+    22, "#5dade2",    // Water coastal
+    23, "#2e86c1",    // Water shallow
+    24, "#1b4f72",    // Water deep
+    25, "#17a589",    // Marsh
+    26, "#717d7e",    // Steep rugged
+    27, "#424949",    // Extreme
+    28, "#a93226",    // Road interstate
+    29, "#c0392b",    // Road highway
+    30, "#7f8c8d",    // Road minor
+    31, "#85c1e9",    // Inland water
+    32, "#117864",    // Swamp
+];
+
+// `#rrggbb` as that color, that see-through
+function withAlpha(color, alpha) {
+    if (!color.startsWith("#")) return color;
+    const rgb = Number.parseInt(color.slice(1), 16);
+    return `rgba(${rgb >> 16}, ${(rgb >> 8) & 255}, ${rgb & 255}, ${alpha})`;
+}
+
 function updateFeatureStyle() {
     if (!map.getLayer("features-poly") || currentFeatureLayer === "none") return;
 
@@ -35,56 +102,26 @@ function updateFeatureStyle() {
 
     // Use the hash to pick a nice hue (0-360) and keep saturation/lightness pleasing
     const hue = Math.abs(hash % 360);
-    const color = `hsl(${hue}, 75%, 45%)`;
+    // Navmesh by terrain type, anything else in its layer's color
+    const byTerrainType = currentFeatureLayer.toLowerCase().includes("navmesh");
+    const color = (alpha) => {
+        const layerColor = `hsla(${hue}, 75%, 45%, ${alpha})`;
+        if (!byTerrainType) return layerColor;
+        const colors = TERRAIN_COLORS.map((entry) =>
+            typeof entry === "string" ? withAlpha(entry, alpha) : entry,
+        );
+        return ["match", ["get", "TERRAIN_TYPE"], ...colors, layerColor];
+    };
 
-    if (currentFeatureLayer.toLowerCase().includes("navmesh")) {
-        // Colorize navmesh by terrain type, this should be moved into layer definitions and exposed instead!
-        const terrainExpression = [
-            "match",
-            ["get", "TERRAIN_TYPE"],
-            0, "transparent", // None
-            1, "#a3e4d7",     // Land
-            2, "#c3b091",     // Hill
-            3, "#808b96",     // Mountain
-            4, "#3498db",     // Water
-            5, "#e67e22",     // Urban
-            6, "#34495e",     // Road
-            7, "#2980b9",     // Ocean
-            8, "#7fb3d5",     // Bathymetry littoral
-            9, "#5499c7",     // Bathy ocean
-            10, "#154360",    // Bathy deep ocean
-            11, "#1a5276",    // Ocean shipping lanes
-            12, "#229954",    // Forest
-            13, "#5d6d7e",    // Impassable mountains
-            14, "#82e0aa",    // Terrain tree cover sparse
-            15, "#196f3d",    // Dense
-            16, "#f5b041",    // Suburban
-            17, "#d35400",    // Downtown
-            18, "#f1c40f",    // Cropland
-            19, "#b9770e",    // Shrubland
-            20, "#d98880",    // Bare
-            21, "#ffffff",    // Snow ice
-            22, "#5dade2",    // Water coastal
-            23, "#2e86c1",    // Water shallow
-            24, "#1b4f72",    // Water deep
-            25, "#17a589",    // Marsh
-            26, "#717d7e",    // Steep rugged
-            27, "#424949",    // Extreme
-            28, "#a93226",    // Road interstate
-            29, "#c0392b",    // Road highway
-            30, "#7f8c8d",    // Road minor
-            31, "#85c1e9",    // Inland water
-            32, "#117864",    // Swamp
-            color // fallback to deterministic color
-        ];
-        map.setPaintProperty("features-poly", "fill-color", terrainExpression);
-        map.setPaintProperty("features-line", "line-color", terrainExpression);
-        map.setPaintProperty("features-point", "circle-color", terrainExpression);
-    } else {
-        map.setPaintProperty("features-poly", "fill-color", color);
-        map.setPaintProperty("features-line", "line-color", color);
-        map.setPaintProperty("features-point", "circle-color", color);
-    }
+    map.setPaintProperty("features-poly", "fill-color", color(FILL_ALPHA));
+    map.setPaintProperty("features-poly", "fill-outline-color", [
+        "interpolate", ["linear"], ["zoom"],
+        WIDE_OUTLINE_ZOOM - 2, color(OUTLINE_ALPHA_FAR),
+        WIDE_OUTLINE_ZOOM, color(OUTLINE_ALPHA_NEAR),
+    ]);
+    map.setPaintProperty("features-outline", "line-color", color(1));
+    map.setPaintProperty("features-line", "line-color", color(1));
+    map.setPaintProperty("features-point", "circle-color", color(1));
 }
 
 function updateURL() {
@@ -136,12 +173,21 @@ function updateURL() {
 
 const initial = getInitialView();
 let currentFeatureLayer = initial.featureLayer;
+// The layer's features, as OGC API Features items, and as vector tiles in a
+// PMTiles archive where Porter serves one: then the tiles are drawn
 let currentFeatureUrl = null;
+let currentFeatureTilesUrl = null;
+// Below this zoom the feature layer has nothing to draw
+let featureMinZoom = null;
 let currentBaseLayer = initial.baseLayer;
 let hillshadeVisible = initial.hillshade;
 let gridVisible = initial.grid;
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
+
+// Vector sources at pmtiles:// URLs read their tiles as byte ranges of an archive
+const pmtilesProtocol = new Protocol();
+maplibregl.addProtocol("pmtiles", pmtilesProtocol.tile);
 
 const map = new maplibregl.Map({
     container: "map",
@@ -210,6 +256,8 @@ const map = new maplibregl.Map({
     bearing: initial.bearing,
     maxPitch: 85,
 });
+// For the console, and for scripts that drive the map to measure it
+globalThis.porterMap = map;
 
 map.on("moveend", updateURL);
 map.on("pitchend", updateURL);
@@ -228,88 +276,16 @@ map.on("load", () => {
         "fog-ground-blend": 0.5,
     });
 
-    map.addSource("features", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-    });
-
-    map.addLayer({
-        id: "features-poly",
-        type: "fill",
-        source: "features",
-        filter: ["==", ["geometry-type"], "Polygon"],
-        paint: {
-            "fill-color": "#e55",
-            "fill-opacity": 0.4,
-        },
-    });
-
-    map.addLayer({
-        id: "features-line",
-        type: "line",
-        source: "features",
-        filter: ["any", ["==", ["geometry-type"], "LineString"], ["==", ["geometry-type"], "Polygon"]],
-        layout: {
-            "line-cap": "round",
-            "line-join": "round",
-        },
-        paint: {
-            "line-color": "#e55",
-            "line-width": 2,
-        },
-    });
-
-    map.addLayer({
-        id: "features-line-hitbox",
-        type: "line",
-        source: "features",
-        filter: ["any", ["==", ["geometry-type"], "LineString"], ["==", ["geometry-type"], "Polygon"]],
-        layout: {
-            "line-cap": "round",
-            "line-join": "round",
-        },
-        paint: {
-            "line-color": "transparent",
-            "line-width": 15,
-        },
-    });
-
-    map.addLayer({
-        id: "features-point",
-        type: "circle",
-        source: "features",
-        filter: ["==", ["geometry-type"], "Point"],
-        paint: {
-            "circle-color": "#e55",
-            "circle-radius": 4,
-            "circle-stroke-width": 1,
-            "circle-stroke-color": "#fff"
-        },
-    });
-
-    map.addLayer({
-        id: "features-point-hitbox",
-        type: "circle",
-        source: "features",
-        filter: ["==", ["geometry-type"], "Point"],
-        paint: {
-            "circle-color": "transparent",
-            "circle-radius": 15,
-        },
-    });
-
-    const featureLayers = ["features-poly", "features-line", "features-line-hitbox", "features-point", "features-point-hitbox"];
-
-    updateFeatureStyle();
+    showFeatureLayer();
 
     map.on("click", (e) => {
         const bbox = [
             [e.point.x - 5, e.point.y - 5],
             [e.point.x + 5, e.point.y + 5]
         ];
-        const features = map.queryRenderedFeatures(bbox, {
-            layers: featureLayers,
-        });
+        const layers = FEATURE_LAYERS.filter((layer) => map.getLayer(layer));
+        if (!layers.length) return;
+        const features = map.queryRenderedFeatures(bbox, { layers });
         if (!features.length) return;
 
         const feature = features[0];
@@ -327,7 +303,7 @@ map.on("load", () => {
             .addTo(map);
     });
 
-    for (const layer of featureLayers) {
+    for (const layer of FEATURE_LAYERS) {
         map.on("mouseenter", layer, () => {
             map.getCanvas().style.cursor = "pointer";
         });
@@ -336,17 +312,148 @@ map.on("load", () => {
         });
     }
 
-    refresh();
     map.on("moveend", refresh);
+    map.on("zoom", updateFeatureHint);
 });
+
+const FEATURE_LAYERS = [
+    "features-poly",
+    "features-outline",
+    "features-line",
+    "features-line-hitbox",
+    "features-point",
+    "features-point-hitbox",
+];
+// Without vector tiles, features are fetched for the view, from this zoom
+const GEOJSON_MIN_ZOOM = 13.5;
+
+// Counts the feature layers shown: opening an archive takes a moment, and
+// another layer may be chosen meanwhile
+let featureLayerShown = 0;
+
+// Draw the chosen feature layer: from its vector tiles if it has them, or
+// else from GeoJSON fetched for the view
+async function showFeatureLayer() {
+    const shown = ++featureLayerShown;
+    for (const layer of FEATURE_LAYERS) {
+        if (map.getLayer(layer)) map.removeLayer(layer);
+    }
+    if (map.getSource("features")) map.removeSource("features");
+    featureMinZoom = null;
+    updateFeatureHint();
+    if (currentFeatureLayer === "none") return;
+
+    let source = { type: "geojson", data: { type: "FeatureCollection", features: [] } };
+    let sourceLayer = null;
+    let minZoom = GEOJSON_MIN_ZOOM;
+    if (currentFeatureTilesUrl) {
+        const url = currentFeatureTilesUrl;
+        // The archive says which zooms it has, and its layer's name
+        let archive = pmtilesProtocol.get(url);
+        if (!archive) {
+            archive = new PMTiles(url);
+            pmtilesProtocol.add(archive);
+        }
+        try {
+            const [header, metadata] = await Promise.all([archive.getHeader(), archive.getMetadata()]);
+            sourceLayer = metadata.vector_layers[0].id;
+            minZoom = header.minZoom;
+            source = { type: "vector", url: `pmtiles://${url}` };
+        } catch (e) {
+            console.error("Failed to open", url, e);
+            return;
+        }
+        if (shown !== featureLayerShown) return;
+    }
+    featureMinZoom = minZoom;
+
+    map.addSource("features", source);
+    const addLayer = (layer) => {
+        map.addLayer({
+            source: "features",
+            ...(sourceLayer ? { "source-layer": sourceLayer } : {}),
+            ...layer,
+        });
+    };
+    const polygons = ["==", ["geometry-type"], "Polygon"];
+    const lines = ["==", ["geometry-type"], "LineString"];
+    const points = ["==", ["geometry-type"], "Point"];
+    const rounded = { "line-cap": "round", "line-join": "round" };
+    addLayer({
+        id: "features-poly",
+        type: "fill",
+        filter: polygons,
+        // The fill's own outline, a pixel wide: its colors are set with the
+        // fill's, in updateFeatureStyle
+        paint: { "fill-color": "#e55", "fill-opacity": FILL_OPACITY },
+    });
+    addLayer({
+        id: "features-outline",
+        type: "line",
+        minzoom: WIDE_OUTLINE_ZOOM,
+        filter: polygons,
+        layout: rounded,
+        paint: {
+            "line-color": "#e55",
+            "line-width": byZoom(1.5, WIDE_OUTLINE_ZOOM, 1, 16, 2, 18, 3.5),
+        },
+    });
+    addLayer({
+        id: "features-line",
+        type: "line",
+        filter: lines,
+        layout: rounded,
+        paint: { "line-color": "#e55", "line-width": LINE_WIDTH, "line-opacity": LINE_OPACITY },
+    });
+    addLayer({
+        id: "features-line-hitbox",
+        type: "line",
+        filter: lines,
+        layout: rounded,
+        paint: { "line-color": "transparent", "line-width": 15 },
+    });
+    addLayer({
+        id: "features-point",
+        type: "circle",
+        filter: points,
+        paint: {
+            "circle-color": "#e55",
+            "circle-radius": POINT_RADIUS,
+            "circle-opacity": LINE_OPACITY,
+            "circle-stroke-width": POINT_STROKE,
+            "circle-stroke-color": "#fff",
+            "circle-stroke-opacity": LINE_OPACITY,
+        },
+    });
+    addLayer({
+        id: "features-point-hitbox",
+        type: "circle",
+        filter: points,
+        paint: { "circle-color": "transparent", "circle-radius": 15 },
+    });
+
+    updateFeatureStyle();
+    updateFeatureHint();
+    refresh();
+}
+
+// Say when the view is too far out for the feature layer
+function updateFeatureHint() {
+    const hint = document.getElementById("feature-hint");
+    if (!hint) return;
+    const tooFar = featureMinZoom !== null && map.getZoom() < featureMinZoom;
+    hint.textContent = tooFar ? `Zoom in to ${featureMinZoom} to see features` : "";
+    hint.style.display = tooFar ? "" : "none";
+}
 
 let abortCtrl = null;
 
+// Fetch the view's features, for a layer without vector tiles
 async function refresh() {
-    if (currentFeatureLayer === "none" || !currentFeatureUrl || map.getZoom() < 13.5) {
-        if (map.getSource("features")) {
-            map.getSource("features").setData({ type: "FeatureCollection", features: [] });
-        }
+    const source = map.getSource("features");
+    if (!source || source.type !== "geojson") return;
+    if (currentFeatureLayer === "none" || !currentFeatureUrl || map.getZoom() < GEOJSON_MIN_ZOOM) {
+        source.setData({ type: "FeatureCollection", features: [] });
         return;
     }
 
@@ -362,7 +469,7 @@ async function refresh() {
             { signal: abortCtrl.signal }
         );
         const geojson = await res.json();
-        map.getSource("features").setData(geojson);
+        if (map.getSource("features") === source) source.setData(geojson);
     } catch (e) {
         if (e.name !== "AbortError") console.error(e);
     }
@@ -467,6 +574,7 @@ controls.innerHTML = `
     <select id="feature-layer-select" style="flex-grow: 1; padding: 4px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px;">
     </select>
   </div>
+  <div id="feature-hint" style="display: none; color: #666; font-size: 12px;"></div>
 `;
 document.body.appendChild(controls);
 
@@ -546,10 +654,16 @@ try {
             // this origin
             const uri = new URL(ogcEndpoint.uri, globalThis.location.href).pathname;
             opt.dataset.uri = uri;
+            const tilesEndpoint = layer.endpoints.find((e) => e.type === "features_pmtiles_mvt");
+            const tilesUri = tilesEndpoint
+                ? globalThis.location.origin + new URL(tilesEndpoint.uri, globalThis.location.href).pathname
+                : "";
+            opt.dataset.tilesUri = tilesUri;
             opt.textContent = layer.description || layer.id;
             if (layer.id === currentFeatureLayer) {
                 opt.selected = true;
                 currentFeatureUrl = uri;
+                currentFeatureTilesUrl = tilesUri || null;
             }
             select.appendChild(opt);
         }
@@ -585,14 +699,16 @@ try {
         select.value = "none";
         updateURL();
     }
+    // The map may have loaded before the layers were listed
+    if (mapLoaded) showFeatureLayer();
 
     select.addEventListener("change", (e) => {
         currentFeatureLayer = e.target.value;
         const selectedOpt = e.target.options[e.target.selectedIndex];
         currentFeatureUrl = selectedOpt.dataset.uri || null;
+        currentFeatureTilesUrl = selectedOpt.dataset.tilesUri || null;
         updateURL();
-        updateFeatureStyle();
-        refresh();
+        if (mapLoaded) showFeatureLayer();
     });
 } catch (e) {
     console.error("Failed to load feature layers", e);

@@ -58,6 +58,10 @@ Options:
           Bound resource loader cache of compressed archive entries, used when reading many small entries at once, e.g. referenced models [env: ENTRY_CACHE_SIZE=] [default: 1GiB]
       --raster-source-cache-size <RASTER_SOURCE_CACHE_SIZE>
           Bound cache of decoded raster sources, shared by the imagery, elevation and class tiles cut from them [env: RASTER_SOURCE_CACHE_SIZE=] [default: 512MiB]
+      --vector-source-cache-size <VECTOR_SOURCE_CACHE_SIZE>
+          Bound cache of parsed vector source tiles (GeoJSON), which vector tiles are cut from [env: VECTOR_SOURCE_CACHE_SIZE=] [default: 512MiB]
+      --vector-tile-cache-size <VECTOR_TILE_CACHE_SIZE>
+          Bound cache of built vector tiles, read as ranges of PMTiles archives [env: VECTOR_TILE_CACHE_SIZE=] [default: 256MiB]
       --tls-cert <TLS_CERT>
           TLS certificate file path [env: TLS_CERT=]
       --tls-key <TLS_KEY>
@@ -301,3 +305,10 @@ http://localhost:3200/terrarium_viewer/my-layer
 The layer's class rasters, if any, are offered as base layers alongside imagery,
 selected by name or with `baseLayer=<name>` in the URL. Classes without a color
 show the background.
+
+The Features list draws a vector layer over the map, from its [vector
+tiles](/api/vector-tiles): `featureLayer=<layer id>` in the URL. Features show
+from the layer's lowest vector tile zoom (12 by default), and the panel says
+so when the view is farther out. Click a feature for its properties.
+
+The map is `porterMap` in the browser's console.

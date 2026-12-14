@@ -3,8 +3,9 @@ use crate::config::Config;
 use crate::handlers::{
     get_base_globe_terrain_payload, get_child_tileset, get_content_payload, get_content_toplevel,
     get_features_api, get_features_collection, get_features_collections, get_features_conformance,
-    get_features_items, get_features_landing, get_layers, get_properties_schema, get_root_tileset,
-    get_root_tileset_top_node, get_terrarium_tile, get_wmts_class_tile, get_wmts_simple_imagery,
+    get_features_items, get_features_landing, get_layers, get_pmtiles, get_properties_schema,
+    get_root_tileset, get_root_tileset_top_node, get_terrarium_tile, get_wmts_class_tile,
+    get_wmts_simple_imagery,
 };
 use crate::middleware::{cache_forever, cache_short, security_headers};
 use anyhow::{Context, Result};
@@ -35,9 +36,13 @@ pub mod layer_definition;
 pub mod logging;
 pub mod middleware;
 pub mod model_bundles;
+pub mod mvt;
+pub mod pmtiles;
 pub mod s2_utils;
 pub mod tiles3d;
 pub mod utils;
+pub mod vector_source;
+pub mod vector_tiles;
 
 #[cfg(target_env = "musl")]
 #[global_allocator]
@@ -126,6 +131,10 @@ async fn serve(config: Config) -> Result<()> {
         raster_source_cache: terrarium::RasterSourceCache::new(
             config.raster_source_cache_size.as_u64(),
         ),
+        vector_tiles: vector_tiles::VectorTiles::new(
+            config.vector_source_cache_size.as_u64(),
+            config.vector_tile_cache_size.as_u64(),
+        ),
     };
 
     let compat_routes = Router::new()
@@ -168,6 +177,7 @@ async fn serve(config: Config) -> Result<()> {
             "/{id}/{hash}/bgc/{*rest}",
             get(get_base_globe_terrain_payload),
         )
+        .route("/pmtiles/{id}/{file}", get(get_pmtiles))
         .route("/terrarium/{id}/{zoom}/{x}/{y}", get(get_terrarium_tile))
         .route("/wmts/{id}/{zoom}/{x}/{y}", get(get_wmts_simple_imagery))
         .route(
@@ -213,19 +223,25 @@ async fn serve(config: Config) -> Result<()> {
 
     let app = app.with_state(app_state.clone());
 
+    // What PMTiles clients read of responses from another origin, besides
+    // what browsers always show them
+    const EXPOSED_HEADERS: [axum::http::HeaderName; 2] =
+        [axum::http::header::ETAG, axum::http::header::CONTENT_RANGE];
     let app = match config.cors_origin.as_deref() {
         None => app,
         Some("*") => app.layer(
             CorsLayer::new()
                 .allow_origin(Any)
                 .allow_methods(Any)
-                .allow_headers(Any),
+                .allow_headers(Any)
+                .expose_headers(EXPOSED_HEADERS),
         ),
         Some(origin) => app.layer(
             CorsLayer::new()
                 .allow_origin(origin.parse::<HeaderValue>().context("Bad CORS origin")?)
                 .allow_methods(Any)
-                .allow_headers(Any),
+                .allow_headers(Any)
+                .expose_headers(EXPOSED_HEADERS),
         ),
     };
 
