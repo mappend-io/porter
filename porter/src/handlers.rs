@@ -30,6 +30,15 @@ pub struct ModelBundles {
     level: i32,
 }
 
+/// Where a layer has data, as its config says: S2 cells, and the level of
+/// the cells its content packages are
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Coverage {
+    tokens: Vec<String>,
+    package_level: i32,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LayerItem {
@@ -46,6 +55,9 @@ pub struct LayerItem {
     /// Bundles of the models its points place, for layers that serve them
     #[serde(skip_serializing_if = "Option::is_none")]
     model_bundles: Option<ModelBundles>,
+    /// Where it has data, for layers (not overlays)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coverage: Option<Coverage>,
     endpoints: Vec<LayerItemEndpoint>,
 }
 
@@ -130,6 +142,10 @@ pub async fn get_layers(
                 content_type: layer.content_type(),
                 instance: layer.instance.clone(),
                 model_bundles: layer.model_bundle_level.map(|level| ModelBundles { level }),
+                coverage: Some(Coverage {
+                    tokens: layer.source_s2_content_coverage_tokens.clone(),
+                    package_level: layer.source_s2_content_package_level,
+                }),
                 endpoints,
             })
         })
@@ -159,6 +175,7 @@ pub async fn get_layers(
             content_type: "OVERLAY",
             instance: None,
             model_bundles: None,
+            coverage: None,
             endpoints,
         });
     }
@@ -1286,6 +1303,16 @@ mod tests {
             [format!("http://localhost:3200{path}")]
         );
         assert!(archive_uris("terrain").is_empty());
+        // And where each layer has data, as its config says
+        let navmesh = listed
+            .items
+            .iter()
+            .find(|item| item.id == "navmesh")
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(navmesh).unwrap()["coverage"],
+            serde_json::json!({ "tokens": ["3"], "packageLevel": 7 })
+        );
 
         // The start of the file, as clients first ask
         let (status, headers, body) = request("GET", &path, Some("bytes=0-16383".into())).await;
@@ -1463,6 +1490,13 @@ mod tests {
         assert_eq!(
             (item.content_type, item.description.as_str()),
             ("OVERLAY", "Countries")
+        );
+        // (An overlay has no coverage of its own)
+        assert!(
+            serde_json::to_value(item)
+                .unwrap()
+                .get("coverage")
+                .is_none()
         );
         let base = format!("/{}", fixture.definition.path());
         // And in which languages

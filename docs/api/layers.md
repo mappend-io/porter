@@ -24,7 +24,15 @@ GET /layers
 | `contentType` | `string` | `VECTOR` for GeoJSON layers, `MESH` for glTF layers (terrain, and models combined from points), as packages' `content_type` says. `OVERLAY` for an [overlay](/api/overlays), which has tiles to lay over a map and no 3D Tiles. |
 | `instance` | `string?` | The instance of a template the layer is from (see [Templates and instances](/guide/layer-definitions#templates-and-instances)). Left out for layers with a config of their own. |
 | `modelBundles` | `object?` | For layers whose points place models: `{ "level": 14 }`. Every model the points in a cell at that level place is served as one bundle; see [Model bundles](/api/3d-tiles#model-bundles). |
+| `coverage` | `Coverage?` | Where the layer has data, as its config says. Left out for overlays. |
 | `endpoints` | `Endpoint[]` | User-consumable entry points. At least one. |
+
+### Coverage
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `tokens` | `string[]` | S2 cell tokens, as the layer's `sourceS2ContentCoverageTokens` gives them: the whole world is the six faces' (`1`, `3`, `5`, `7`, `9`, `b`). What's configured, not what's found: a layer may have no data in parts of it. |
+| `packageLevel` | `integer` | The S2 level of the cells its content packages are, as `sourceS2ContentPackageLevel` (7 for Refined packages). |
 
 ### Endpoint
 
@@ -59,6 +67,7 @@ GET /layers
       "contentType": "VECTOR",
       "instance": "my-dataset",
       "modelBundles": { "level": 14 },
+      "coverage": { "tokens": ["1", "3", "5", "7", "9", "b"], "packageLevel": 7 },
       "endpoints": [
         {
           "type": "3d_tiles",
