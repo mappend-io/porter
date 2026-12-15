@@ -2,6 +2,7 @@ use crate::app_state::AppState;
 use crate::config::Config;
 use crate::handlers::{
     get_base_globe_terrain_payload, get_child_tileset, get_content_payload, get_content_toplevel,
+    get_download_instances, get_download_list, get_download_page, get_download_script,
     get_features_api, get_features_collection, get_features_collections, get_features_conformance,
     get_features_items, get_features_landing, get_layers, get_overlay_tile, get_package_download,
     get_pmtiles, get_properties_schema, get_root_tileset, get_root_tileset_top_node,
@@ -218,10 +219,18 @@ async fn serve(config: Config) -> Result<()> {
 
     // Whole packages, as tar archives: they say themselves how long they're kept
     let download_routes = Router::new().route("/download/{id}/{file}", get(get_package_download));
+    // And the page for picking them, and what it reads
+    let download_page_routes = Router::new()
+        .route("/download", get(get_download_page))
+        .route("/download/download.js", get(get_download_script))
+        .route("/download/instances.json", get(get_download_instances))
+        .route("/download/{id}", get(get_download_list))
+        .route_layer(from_fn(cache_short));
 
     let app = Router::new()
         .merge(compat_routes)
         .merge(download_routes)
+        .merge(download_page_routes)
         .merge(ogc_features_routes)
         .merge(short_cache_routes)
         .merge(long_cache_routes)

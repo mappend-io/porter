@@ -3,28 +3,36 @@
 A whole content package, the folder of one S2 cell's files (an L7 cell's,
 for terrain packs), as a tar archive.
 
+In a browser, [`/download`](http://localhost:3200/download) picks them: a
+dataset, and S2 tokens, and gives the links to its packages, as a list to
+click, copy or save for a download tool. See [Choosing
+packages](#choosing-packages).
+
 ```
+GET /download/{id}/{folder}.tar
 GET /download/{id}/{token}.tar
 ```
 
 `id` is an [instance](/guide/layer-definitions#templates-and-instances),
 whose `sourceRoot` is where its packages are: `ngc_globe_r8v3`, not one of
-its layers. A layer config of its own has no packages to download. `token`
-is the package's S2 token, `34694` for the L7 cell over Taichung.
+its layers. A layer config of its own has no packages to download.
+`folder` is the package's folder name, `product_package_34694` for the L7
+cell over Taichung, and `token` its S2 token, `34694`. The folder's name
+is the archive's, so a tool that names a file from its URL names it right,
+and can resume it.
 
 ```sh
-# The package, as product_package_34694.tar
-curl -fOJ http://localhost:3200/download/ngc_globe_r8v3/34694.tar
-
-# A download that can carry on where it broke off: run it again to resume
-curl -f -C - -o product_package_34694.tar http://localhost:3200/download/ngc_globe_r8v3/34694.tar
+# The package, as product_package_34694.tar: run it again to resume
+curl -f -C - -O http://localhost:3200/download/ngc_globe_r8v3/product_package_34694.tar
+wget -c http://localhost:3200/download/ngc_globe_r8v3/product_package_34694.tar
 
 # Unpacked as it arrives
 curl -f http://localhost:3200/download/ngc_globe_r8v3/34694.tar | tar x
 ```
 
-curl can't resume with `-J` (the file name the server gives), so a
-resumable download names its file with `-o`.
+A token's URL gives the same archive, also named by `Content-Disposition`
+(`curl -OJ`, `wget --content-disposition`), but curl can't resume with
+`-J`.
 
 ### In parallel
 
@@ -35,14 +43,14 @@ faster). [aria2](https://aria2.github.io/) splits, resumes and joins by
 itself:
 
 ```sh
-aria2c -x 4 -s 4 http://localhost:3200/download/ngc_globe_r8v3/34694.tar
+aria2c -x 4 -s 4 http://localhost:3200/download/ngc_globe_r8v3/product_package_34694.tar
 ```
 
 curl can fetch the parts with `--parallel`, each with its own options after
 `--next`, to be joined afterwards:
 
 ```sh
-url=http://localhost:3200/download/ngc_globe_r8v3/34694.tar
+url=http://localhost:3200/download/ngc_globe_r8v3/product_package_34694.tar
 size=$(curl -sfI "$url" | tr -d '\r' | awk 'tolower($1) == "content-length:" { print $2 }')
 part=$(( (size + 3) / 4 ))
 curl --parallel \
@@ -67,6 +75,59 @@ cd product_package_34694/vricon_ste_refined && sha256sum -c sha256.txt
 ```
 
 Packages and their files can't be chosen: one package, all of it.
+
+## Choosing packages
+
+```
+GET /download/{id}?tokens={tokens}
+GET /download/{id}?tokens={tokens}&format=txt
+```
+
+The packages of instance `id` that `tokens` name, and their URLs: what the
+`/download` page shows. `tokens` is S2 tokens, separated by spaces, commas,
+semicolons or lines, of any level:
+
+- A cell at the packages' level (L7) is a package.
+- A larger cell is every package in it: an L3 cell's 256.
+- A smaller cell is the package it's in.
+- A package's name is its token: `product_package_34694`, `S2L7_34694`,
+  or a URL ending `34694.tar` or `S2L7_34694.tar`.
+
+Packages are listed by the instance's coverage, as its config gives it:
+nothing is looked for in the bucket, so a package listed may not be there,
+and gives a `404` when it's fetched. Each package is listed once, in the
+order the tokens name them. A list holds at most 4,096 packages, an L1
+cell's: a cell that would take it past that is left out, and says so.
+
+```json
+{
+  "instance": "owt_o_globe_v1",
+  "packages": [
+    { "token": "34694", "file": "S2L7_34694.tar", "url": "http://localhost:3200/download/owt_o_globe_v1/S2L7_34694.tar" }
+  ],
+  "inputs": [
+    { "input": "S2L7_34694", "cell": "34694", "level": 7, "packages": 1 },
+    { "input": "3469400055", "cell": "3469400055", "level": 18, "packages": 0 },
+    { "input": "nope", "packages": 0, "problem": "not an S2 token" }
+  ]
+}
+```
+
+`inputs` says what each thing given was taken as: its cell, how many
+packages it added (none if they were listed already), or the problem with
+it, such as being outside the instance's coverage. With `format=txt`, the
+URLs alone, a line each, for a download tool to read. Each of these
+resumes the downloads it was making when it's run again:
+
+```sh
+curl -s "http://localhost:3200/download/owt_o_globe_v1?tokens=344&format=txt" > urls.txt
+aria2c -c -i urls.txt
+wget -c -i urls.txt
+xargs -n 1 -P 4 curl -fsS -C - -O < urls.txt
+```
+
+`GET /download/instances.json` lists the instances to choose from: each
+one's `id`, `description`, `packageLevel` and `coverageTokens`.
 
 ## Response
 

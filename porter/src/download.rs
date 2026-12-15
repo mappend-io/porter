@@ -14,6 +14,9 @@ use futures::stream::{self, BoxStream, StreamExt, TryStreamExt};
 use iri_string::types::UriAbsoluteStr;
 use moka::future::Cache;
 use resource_io::{Error, FolderFile, ResourceLoader};
+use s2::cellid::CellID;
+use serde::Serialize;
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -54,6 +57,22 @@ pub fn package_folder(source_root: &str, token: &str) -> Option<PackageFolder> {
     let path = path.trim_end_matches('/').to_string();
     let name = path.split('/').next()?.to_string();
     Some(PackageFolder { uri, path, name })
+}
+
+/// The package token in an archive's name, without `.tar`: the name itself,
+/// or the token in the place the source root's folder name has it
+/// (`S2L7_34694` for `…/S2L7_{CONTENT_ROOT_TOKEN}/`). `None` for any other
+/// name, so a package has one name besides its token.
+pub fn token_in_name<'a>(source_root: &str, name: &'a str) -> Option<&'a str> {
+    if !name.is_empty() && name.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Some(name);
+    }
+    let at = source_root.find("{CONTENT_ROOT_TOKEN}")?;
+    let start = source_root[..at].rfind('/')? + 1;
+    let end = at + source_root[at..].find('/')?;
+    let (prefix, suffix) = source_root[start..end].split_once("{CONTENT_ROOT_TOKEN}")?;
+    let token = name.strip_prefix(prefix)?.strip_suffix(suffix)?;
+    (!token.is_empty()).then_some(token)
 }
 
 /// Whether `token` names one of a layer's packages: a cell at its package
@@ -188,6 +207,112 @@ pub struct PackageArchive {
     pub len: u64,
     /// Changes whenever any file does
     pub etag: String,
+}
+
+/// The most packages one list of tokens can name: as many as an L1 cell
+/// has, at L7
+pub const MAX_PACKAGES: usize = 4096;
+
+/// What a list of S2 tokens comes to, of an instance's packages
+#[derive(Debug, Default, PartialEq, Serialize)]
+pub struct Resolved {
+    /// The packages' tokens, in the order the list named them, each once
+    pub packages: Vec<String>,
+    /// What each thing in the list was taken as
+    pub inputs: Vec<Input>,
+}
+
+/// A thing in a list of tokens, and what it was taken as
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Input {
+    /// As it was given
+    pub input: String,
+    /// The S2 cell it names, as S2 writes its token
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cell: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<u64>,
+    /// How many packages it added to the list: none if they were listed
+    /// already, or it named none
+    pub packages: usize,
+    /// Why it named none, where that wasn't for being listed already
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub problem: Option<String>,
+}
+
+/// The token in something a person might paste for a package: a token
+/// (`34694`), or a package's folder or archive (`product_package_34694`,
+/// `S2L7_34694/`, `…/34694.tar`)
+fn token_of(word: &str) -> &str {
+    let word = word.trim().trim_end_matches('/');
+    let word = word.strip_suffix(".tar").unwrap_or(word);
+    word.rsplit(['/', '_']).next().unwrap_or(word)
+}
+
+/// The packages of `layer`'s that a list of S2 tokens names, separated by
+/// spaces, commas, semicolons or lines. A cell at the packages' level is a
+/// package; a smaller one, the package it's in; a larger one, every package
+/// in it. Only the packages its coverage reaches, and no more than
+/// `MAX_PACKAGES`.
+pub fn resolve_tokens(text: &str, layer: &LayerDefinition) -> Resolved {
+    let level = layer.source_s2_content_package_level.max(0) as u64;
+    let coverage = layer.coverage_cell_union();
+    let mut resolved = Resolved::default();
+    let mut listed = HashSet::new();
+    let separators = |c: char| c.is_whitespace() || c == ',' || c == ';';
+    for word in text.split(separators).filter(|word| !word.is_empty()) {
+        let mut input = Input {
+            input: word.to_string(),
+            cell: None,
+            level: None,
+            packages: 0,
+            problem: None,
+        };
+        let token = token_of(word).to_ascii_lowercase();
+        let hex =
+            !token.is_empty() && token.len() <= 16 && token.bytes().all(|b| b.is_ascii_hexdigit());
+        let cell = CellID::from_token(&token);
+        if !hex || !cell.is_valid() {
+            input.problem = Some("not an S2 token".to_string());
+            resolved.inputs.push(input);
+            continue;
+        }
+        input.cell = Some(cell.to_token());
+        input.level = Some(cell.level());
+        // The packages it names that the coverage reaches: as configured,
+        // not as found, so a package may not be there
+        let covered: Vec<CellID> = match cell.level() >= level {
+            true => vec![cell.parent(level)],
+            false => {
+                let end = cell.child_end_at_level(level);
+                std::iter::successors(Some(cell.child_begin_at_level(level)), |c| Some(c.next()))
+                    .take_while(|c| *c != end)
+                    .collect()
+            }
+        }
+        .into_iter()
+        .filter(|c| coverage.intersects_cellid(c))
+        .filter(|c| !listed.contains(c))
+        .collect();
+        if !coverage.intersects_cellid(&cell) {
+            input.problem = Some("outside the instance's coverage".to_string());
+        } else if resolved.packages.len() + covered.len() > MAX_PACKAGES {
+            input.problem = Some(format!(
+                "{} packages, more than the {MAX_PACKAGES} a list can have: give smaller cells",
+                covered.len()
+            ));
+            resolved.inputs.push(input);
+            continue;
+        }
+        for package in covered {
+            if listed.insert(package) {
+                resolved.packages.push(package.to_token());
+                input.packages += 1;
+            }
+        }
+        resolved.inputs.push(input);
+    }
+    resolved
 }
 
 static ZEROS: [u8; 1024] = [0; 1024];
@@ -445,6 +570,32 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn an_archive_is_named_by_its_token_or_its_folder() {
+        let owt_o = "s3://bucket/owt_o_globe_v1/S2L7_{CONTENT_ROOT_TOKEN}/";
+        let ngc = "s3://bucket/ngc/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/";
+        assert_eq!(token_in_name(owt_o, "34694"), Some("34694"));
+        assert_eq!(token_in_name(owt_o, "S2L7_34694"), Some("34694"));
+        assert_eq!(token_in_name(ngc, "product_package_34694"), Some("34694"));
+        assert_eq!(token_in_name(ngc, "34694"), Some("34694"));
+        // Not another folder's name, nor another way of writing this one's
+        for other in [
+            "S2L7_34694",
+            "package_34694",
+            "product_package_",
+            "s2l7_34694x",
+            "_34694",
+            "",
+        ] {
+            assert_eq!(token_in_name(ngc, other), None, "{other}");
+        }
+        // A name with the token inside it
+        assert_eq!(
+            token_in_name("s3://b/pkg-{CONTENT_ROOT_TOKEN}-v2/", "pkg-34694-v2"),
+            Some("34694")
+        );
+    }
+
+    #[test]
     fn a_package_folder_is_its_source_root() {
         let ngc = "s3://bucket/ngc/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/";
         assert_eq!(
@@ -643,6 +794,131 @@ pub(crate) mod tests {
                 "{start}+{len}"
             );
         }
+    }
+
+    /// A layer of an instance's: packages at L7, where `coverage` is
+    fn layer_covering(coverage: &[&str]) -> LayerDefinition {
+        serde_json::from_value(serde_json::json!({
+            "sourceUriContentTemplate": "s3://bucket/product_package_{CONTENT_ROOT_TOKEN}/vricon_ste_refined/terrain.3tz",
+            "sourceS2ContentPackageLevel": 7,
+            "sourceS2ContentMinLevel": 7,
+            "sourceS2ContentMaxLevel": 14,
+            "sourceS2ContentExtension": "glb",
+            "sourceS2ContentCoverageTokens": coverage,
+            "rootGeometricError": 131072,
+            "tilesetRootProperty": {},
+            "tilesetExtensionsUsed": [],
+            "tilesetExtensionsRequired": [],
+            "version": 0,
+            "assetId": 1,
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn tokens_are_read_however_they_are_written() {
+        let world = layer_covering(&["1", "3", "5", "7", "9", "b"]);
+        let packages = |text: &str| resolve_tokens(text, &world).packages;
+        let two = ["34694", "3469c"];
+        for text in [
+            "34694 3469c",
+            "34694,3469c",
+            "34694, 3469c,",
+            "34694;\n3469c\n",
+            "\t34694\r\n  3469C  ",
+            "product_package_34694 S2L7_3469c/",
+            "https://porter/download/ngc/34694.tar s3://b/ngc/product_package_3469c/",
+            // Twice is once
+            "34694 3469c 34694",
+        ] {
+            assert_eq!(packages(text), two, "{text:?}");
+        }
+        assert!(packages("").is_empty() && packages(" , ;\n").is_empty());
+    }
+
+    #[test]
+    fn cells_of_other_levels_come_to_the_packages_they_cover() {
+        let world = layer_covering(&["1", "3", "5", "7", "9", "b"]);
+        // Finer: the package each is in
+        let l12 = CellID::from_token("34694")
+            .child_begin_at_level(12)
+            .to_token();
+        let l30 = CellID::from_token("3469c")
+            .child_begin_at_level(30)
+            .to_token();
+        let resolved = resolve_tokens(&format!("{l12} {l30}"), &world);
+        assert_eq!(resolved.packages, ["34694", "3469c"]);
+        assert_eq!(resolved.inputs[0].level, Some(12));
+        assert_eq!(resolved.inputs[1].level, Some(30));
+        // Coarser: every package in it, in order along the curve
+        let l3 = CellID::from_token("34694").parent(3);
+        let resolved = resolve_tokens(&l3.to_token(), &world);
+        assert_eq!(resolved.packages.len(), 256);
+        assert!(resolved.packages.contains(&"34694".to_string()));
+        let cells: Vec<CellID> = resolved
+            .packages
+            .iter()
+            .map(|t| CellID::from_token(t))
+            .collect();
+        assert!(cells.iter().all(|c| c.level() == 7 && l3.contains(c)));
+        assert!(cells.windows(2).all(|pair| pair[0] < pair[1]));
+        assert_eq!(resolved.inputs[0].packages, 256);
+        // A token written with its trailing zeros is the same cell
+        assert_eq!(resolve_tokens("3469400000", &world).packages, ["34694"]);
+        // Those already listed aren't listed again
+        let resolved = resolve_tokens(&format!("34694 {}", l3.to_token()), &world);
+        assert_eq!(resolved.packages.len(), 256);
+        assert_eq!(
+            (resolved.inputs[0].packages, resolved.inputs[1].packages),
+            (1, 255)
+        );
+    }
+
+    #[test]
+    fn what_names_no_package_says_why() {
+        let taiwan = layer_covering(&["34"]);
+        let resolved = resolve_tokens("zz 1f 0 X 3469 34694 7", &taiwan);
+        // L6 cell 3469 is the four packages in it; 34694 is one of them
+        assert_eq!(resolved.packages, ["34684", "3468c", "34694", "3469c"]);
+        let problems: Vec<_> = resolved
+            .inputs
+            .iter()
+            .map(|i| i.problem.as_deref())
+            .collect();
+        assert_eq!(
+            problems,
+            [
+                Some("not an S2 token"),
+                Some("outside the instance's coverage"),
+                Some("not an S2 token"),
+                Some("not an S2 token"),
+                None,
+                None,
+                Some("outside the instance's coverage"),
+            ]
+        );
+        assert_eq!(
+            (resolved.inputs[4].packages, resolved.inputs[5].packages),
+            (4, 0)
+        );
+        // Partly covered: only the packages covered
+        let part = layer_covering(&["34694", "3469c"]);
+        assert_eq!(resolve_tokens("3469", &part).packages, ["34694", "3469c"]);
+        // A face is more packages than a list can have; an L1 cell isn't
+        let world = layer_covering(&["1", "3", "5", "7", "9", "b"]);
+        let face = resolve_tokens("3", &world);
+        assert!(
+            face.packages.is_empty()
+                && face.inputs[0]
+                    .problem
+                    .as_deref()
+                    .unwrap()
+                    .starts_with("16384 packages")
+        );
+        assert_eq!(resolve_tokens("34", &world).packages.len(), 4096);
+        let over = resolve_tokens("34 3c", &world);
+        assert_eq!(over.packages.len(), 4096);
+        assert!(over.inputs[1].problem.is_some());
     }
 
     #[test]

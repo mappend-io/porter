@@ -37,6 +37,7 @@ pub enum ConfigFile {
     Instance {
         /// Where each package is, `{CONTENT_ROOT_TOKEN}` and all: its root
         source_root: String,
+        description: Option<String>,
         layers: Vec<LayerDefinition>,
     },
     /// An overlay, its id the file's name: not a layer of packages, but
@@ -145,6 +146,7 @@ async fn read_config_file(
     }
     Ok(ConfigFile::Instance {
         source_root: instance.source_root,
+        description: instance.description,
         layers: defs,
     })
 }
@@ -232,12 +234,36 @@ impl AppState {
             ConfigFile::Instance {
                 source_root,
                 layers,
+                ..
             } => match layers.first() {
                 Some(layer) => Ok((source_root.clone(), layer.clone())),
                 None => bail!("{id} has no layers"),
             },
             _ => bail!("{id} isn't an instance"),
         }
+    }
+
+    /// Every instance under the layer config URI that loads, by id: its
+    /// description, and one of its layers, which all have its packages'
+    /// level and coverage
+    pub async fn get_instances(&self) -> Result<Vec<(String, Option<String>, LayerDefinition)>> {
+        let names = self.config_file_names().await?;
+        let files =
+            futures::future::join_all(names.iter().map(|name| self.config_file(name))).await;
+        let mut instances: Vec<_> = names
+            .into_iter()
+            .zip(files)
+            .filter_map(|(name, file)| match &*file.ok()? {
+                ConfigFile::Instance {
+                    description,
+                    layers,
+                    ..
+                } => Some((name, description.clone(), layers.first()?.clone())),
+                _ => None,
+            })
+            .collect();
+        instances.sort_by(|a, b| a.0.cmp(&b.0));
+        Ok(instances)
     }
 
     /// The overlay `id`, if a config file by that name is one
@@ -443,7 +469,7 @@ pub(crate) mod tests {
     use clap::Parser;
     use resource_io::ResourceLoaderConfig;
 
-    const VALID_LAYER: &str = r#"{
+    pub(crate) const VALID_LAYER: &str = r#"{
         "sourceUriContentTemplate": "file:///nowhere/{CONTENT_ROOT_TOKEN}/terrain.3tz",
         "sourceS2ContentPackageLevel": 7,
         "sourceS2ContentMinLevel": 7,

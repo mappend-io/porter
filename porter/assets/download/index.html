@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --text: #1d2330;
+    --muted: #5d6677;
+    --line: #dde1e8;
+    --accent: #2f6fde;
+    --accent-text: #ffffff;
+    --problem: #b3261e;
+    --code: #eef1f5;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5l4.5 4.5 4.5-4.5' fill='none' stroke='%235d6677' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c;
+      --panel: #1c2027;
+      --text: #e6e9ef;
+      --muted: #9aa3b2;
+      --line: #2e343e;
+      --accent: #6c9cf0;
+      --accent-text: #0d1117;
+      --problem: #f2867d;
+      --code: #232832;
+      --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5l4.5 4.5 4.5-4.5' fill='none' stroke='%239aa3b2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 20px;
+  }
+  label { display: block; font-weight: 600; margin: 16px 0 6px; }
+  label:first-child { margin-top: 0; }
+  select, textarea {
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  /* The browser's own arrow sits against the edge: a chevron of ours, as far
+     in as the text is */
+  select {
+    appearance: none;
+    padding-right: 36px;
+    background-image: var(--chevron);
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px 8px;
+  }
+  textarea { min-height: 96px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .summary { font-weight: 600; margin-bottom: 8px; }
+  .inputs { list-style: none; margin: 0 0 12px; padding: 0; font-size: 14px; }
+  .inputs li { padding: 2px 0; }
+  .inputs .problem { color: var(--problem); }
+  .inputs code { font-size: 13px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  button, .button {
+    font: inherit;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .packages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 360px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    column-gap: 16px;
+    align-content: start;
+    padding: 8px 12px;
+  }
+  .packages li { padding: 1px 0; white-space: nowrap; }
+  .packages a { color: var(--accent); text-decoration: none; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  .packages a:hover { text-decoration: underline; }
+  pre {
+    background: var(--code);
+    border-radius: 6px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    font-size: 13px;
+    margin: 6px 0 12px;
+  }
+  .copied { color: var(--muted); font-size: 13px; align-self: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Download</h1>
+  <p class="muted">An archive for each tile.</p>
+
+  <section>
+    <label for="instance">Dataset</label>
+    <select id="instance"></select>
+
+    <label for="tokens">S2 tokens</label>
+    <textarea id="tokens" spellcheck="false" placeholder="34694, 3469c&#10;product_package_34684"></textarea>
+    <div class="hint">Separate them with spaces, commas or lines.</div>
+  </section>
+
+  <section id="results" hidden>
+    <div class="summary" id="summary"></div>
+    <ul class="inputs" id="inputs"></ul>
+
+    <div id="have-packages">
+      <ul class="packages" id="packages"></ul>
+
+      <div class="actions">
+        <button class="primary" id="save">Save list as urls.txt</button>
+        <button id="copy">Copy URLs</button>
+        <a class="button" id="as-text" target="_blank" rel="noopener">Open as text</a>
+        <span class="copied" id="copied" hidden>Copied</span>
+      </div>
+
+      <h2>With a download tool</h2>
+      <p class="muted" id="tool-intro"></p>
+      <div id="commands"></div>
+      <p class="hint">If a download is interrupted, run the same command again to carry on where it stopped.</p>
+    </div>
+  </section>
+</main>
+<script src="download/download.js"></script>
+</body>
+</html>

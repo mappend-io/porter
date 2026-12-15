@@ -580,11 +580,130 @@ pub async fn get_overlay_tile(
     Ok(([(header::CONTENT_TYPE, "image/png")], tile))
 }
 
+/// A page for picking packages to download: an instance, and S2 tokens
+static DOWNLOAD_PAGE: &str = include_str!("../assets/download/index.html");
+static DOWNLOAD_SCRIPT: &str = include_str!("../assets/download/download.js");
+
+pub async fn get_download_page() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
+        DOWNLOAD_PAGE,
+    )
+}
+
+pub async fn get_download_script() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+        DOWNLOAD_SCRIPT,
+    )
+}
+
+/// An instance whose packages can be downloaded
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DownloadInstance {
+    id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    description: Option<String>,
+    /// The S2 level of its packages
+    package_level: i32,
+    /// Where it has packages, as its config says
+    coverage_tokens: Vec<String>,
+}
+
+/// The instances whose packages can be downloaded
+pub async fn get_download_instances(
+    State(app_state): State<AppState>,
+) -> Result<Json<Vec<DownloadInstance>>, StatusCode> {
+    let instances = app_state
+        .get_instances()
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(Json(
+        instances
+            .into_iter()
+            .map(|(id, description, layer)| DownloadInstance {
+                id,
+                description,
+                package_level: layer.source_s2_content_package_level,
+                coverage_tokens: layer.source_s2_content_coverage_tokens,
+            })
+            .collect(),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct GetDownloadListParams {
+    /// S2 tokens, or packages' names, separated by spaces, commas,
+    /// semicolons or lines
+    #[serde(default)]
+    pub tokens: String,
+    /// `txt` for the URLs alone, a line each
+    #[serde(default)]
+    pub format: Option<String>,
+}
+
+/// A package to download
+#[derive(Serialize)]
+pub struct DownloadPackage {
+    token: String,
+    /// What the archive is saved as: `S2L7_34694.tar`
+    file: String,
+    url: String,
+}
+
+#[derive(Serialize)]
+pub struct DownloadList {
+    instance: String,
+    packages: Vec<DownloadPackage>,
+    inputs: Vec<crate::download::Input>,
+}
+
+/// The packages of an instance's that a list of S2 tokens names, and their
+/// URLs: any level of cell, or packages' names. By the instance's coverage,
+/// as its config gives it: a package may not be there.
+pub async fn get_download_list(
+    State(app_state): State<AppState>,
+    Path(id): Path<String>,
+    Query(params): Query<GetDownloadListParams>,
+) -> Result<Response, StatusCode> {
+    let (source_root, layer) = app_state
+        .get_instance_packages(&id)
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    let resolved = crate::download::resolve_tokens(&params.tokens, &layer);
+    let packages = resolved
+        .packages
+        .into_iter()
+        .map(|token| {
+            let folder = crate::download::package_folder(&source_root, &token)
+                .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+            // Ending in the name it's saved as: tools name files by URLs
+            let file = format!("{}.tar", folder.name);
+            let url = app_state
+                .config
+                .public_url(&format!("download/{id}/{file}"))
+                .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+            Ok(DownloadPackage { token, file, url })
+        })
+        .collect::<Result<Vec<_>, StatusCode>>()?;
+    if params.format.as_deref() == Some("txt") {
+        let urls: String = packages.iter().map(|p| format!("{}\n", p.url)).collect();
+        return Ok(([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], urls).into_response());
+    }
+    let list = DownloadList {
+        instance: id,
+        packages,
+        inputs: resolved.inputs,
+    };
+    Ok(Json(list).into_response())
+}
+
 #[derive(Deserialize)]
 pub struct GetPackageDownloadPaths {
     /// An instance: its `sourceRoot` is where its packages are
     pub id: String,
-    /// `{token}.tar`, the package's S2 token
+    /// `{token}.tar`, or the archive's name: `S2L7_34694.tar`
     pub file: String,
 }
 
@@ -596,7 +715,7 @@ pub async fn get_package_download(
     method: Method,
     request_headers: HeaderMap,
 ) -> Result<Response, StatusCode> {
-    let token = paths
+    let name = paths
         .file
         .strip_suffix(".tar")
         .ok_or(StatusCode::NOT_FOUND)?;
@@ -604,6 +723,8 @@ pub async fn get_package_download(
         .get_instance_packages(&paths.id)
         .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
+    // `34694.tar`, or as the archive's saved, `S2L7_34694.tar`
+    let token = crate::download::token_in_name(&source_root, name).ok_or(StatusCode::NOT_FOUND)?;
     if !crate::download::is_package(&layer, token) {
         return Err(StatusCode::NOT_FOUND);
     }
@@ -1812,12 +1933,19 @@ mod tests {
         let (status, _, body) = request("GET", "/download/globe/34694.tar", &unchanged).await;
         assert_eq!((status, body.len()), (StatusCode::NOT_MODIFIED, 0));
 
+        // Named as its folder is, as the page lists it: the same archive
+        let (status, _, named) =
+            request("GET", "/download/globe/product_package_34694.tar", &[]).await;
+        assert_eq!((status, named == whole), (StatusCode::OK, true));
+
         // A package that isn't there, isn't the layer's, or isn't a package
         for missing in [
             "/download/globe/3469c.tar",
             "/download/globe/1f.tar",
             "/download/globe/3469.tar",
             "/download/globe/34694.zip",
+            // Another folder's name for it
+            "/download/globe/S2L7_34694.tar",
             "/download/nothing/34694.tar",
             // A layer: packages are an instance's
             "/download/globe.terrain/34694.tar",
@@ -1825,6 +1953,120 @@ mod tests {
             let (status, _, _) = request("GET", missing, &[]).await;
             assert_eq!(status, StatusCode::NOT_FOUND, "{missing}");
         }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_download_page_lists_an_instances_packages_from_tokens() {
+        let dir = std::env::temp_dir().join(format!("porter-download-page-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let instance = serde_json::json!({
+            "template": "refined-ste-8.0-owt-o",
+            "description": "A globe",
+            "sourceRoot": "s3://bucket/globe/S2L7_{CONTENT_ROOT_TOKEN}/",
+            "coverageTokens": ["34"],
+            "baseGlobeTerrainUri": "s3://bucket/globe/terrain.3tz",
+            "version": 0,
+            "include": ["terrain"],
+        });
+        std::fs::write(dir.join("globe.json"), instance.to_string()).unwrap();
+        std::fs::write(dir.join("plain.json"), crate::app_state::tests::VALID_LAYER).unwrap();
+        let app = axum::Router::new()
+            .route("/download", axum::routing::get(get_download_page))
+            .route(
+                "/download/download.js",
+                axum::routing::get(get_download_script),
+            )
+            .route(
+                "/download/instances.json",
+                axum::routing::get(get_download_instances),
+            )
+            .route("/download/{id}", axum::routing::get(get_download_list))
+            .with_state(crate::app_state::tests::state(&dir).await);
+        let get = |path: String| {
+            let app = app.clone();
+            async move {
+                let request = Request::builder().uri(path).body(Body::empty()).unwrap();
+                let (parts, body) = app.oneshot(request).await.unwrap().into_parts();
+                let body = axum::body::to_bytes(body, usize::MAX).await.unwrap();
+                let content_type = parts
+                    .headers
+                    .get(header::CONTENT_TYPE)
+                    .map(|v| v.to_str().unwrap().to_string());
+                (parts.status, content_type, body)
+            }
+        };
+
+        // The page, and its script, which isn't inline: the CSP has none
+        let (status, content_type, page) = get("/download".into()).await;
+        assert_eq!(
+            (status, content_type.as_deref()),
+            (StatusCode::OK, Some("text/html; charset=utf-8"))
+        );
+        assert!(
+            String::from_utf8_lossy(&page)
+                .contains(r#"<script src="download/download.js"></script>"#)
+        );
+        let (status, content_type, _) = get("/download/download.js".into()).await;
+        assert_eq!(
+            (status, content_type.as_deref()),
+            (StatusCode::OK, Some("text/javascript; charset=utf-8"))
+        );
+
+        // The instances, not the layers of their own
+        let (status, _, body) = get("/download/instances.json".into()).await;
+        assert_eq!(status, StatusCode::OK);
+        let instances: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(
+            instances,
+            serde_json::json!([
+                { "id": "globe", "description": "A globe", "packageLevel": 7, "coverageTokens": ["34"] }
+            ])
+        );
+
+        // What tokens come to, with the URLs of the packages
+        let (status, _, body) =
+            get("/download/globe?tokens=34694,%20S2L7_3469c%0A1f%20nope".into()).await;
+        assert_eq!(status, StatusCode::OK);
+        let list: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(
+            list["packages"],
+            serde_json::json!([
+                { "token": "34694", "file": "S2L7_34694.tar", "url": "http://localhost:3200/download/globe/S2L7_34694.tar" },
+                { "token": "3469c", "file": "S2L7_3469c.tar", "url": "http://localhost:3200/download/globe/S2L7_3469c.tar" },
+            ])
+        );
+        let problems: Vec<_> = list["inputs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| i["problem"].as_str())
+            .collect();
+        assert_eq!(
+            problems,
+            [
+                None,
+                None,
+                Some("outside the instance's coverage"),
+                Some("not an S2 token")
+            ]
+        );
+        // As a list of URLs, for download tools
+        let (status, content_type, body) =
+            get("/download/globe?tokens=34694+3469c&format=txt".into()).await;
+        assert_eq!(
+            (status, content_type.as_deref()),
+            (StatusCode::OK, Some("text/plain; charset=utf-8"))
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&body),
+            "http://localhost:3200/download/globe/S2L7_34694.tar\nhttp://localhost:3200/download/globe/S2L7_3469c.tar\n"
+        );
+        // Of instances only
+        let (status, _, _) = get("/download/plain?tokens=34694".into()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (status, _, _) = get("/download/nothing?tokens=34694".into()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
