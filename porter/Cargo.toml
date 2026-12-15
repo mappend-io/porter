@@ -60,3 +60,4 @@ mimalloc = "0.1.52"
 zstd = "0.14.5"
 tower = { version = "0.5.3", features = ["util"] }
 geozero = { version = "0.15.1", default-features = false, features = ["with-geojson"] }
+tar = "0.4"

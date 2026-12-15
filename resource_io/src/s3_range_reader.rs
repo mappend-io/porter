@@ -11,7 +11,7 @@ use tracing::trace;
 // the object and why: S3's code and message where S3 answered, else the SDK's
 // chain of causes (no credentials, a timeout, the network). The error alone
 // prints as "service error", which says nothing of why
-fn s3_error<E, R>(operation: &str, bucket: &str, key: &str, e: SdkError<E, R>) -> Error
+pub(crate) fn s3_error<E, R>(operation: &str, bucket: &str, key: &str, e: SdkError<E, R>) -> Error
 where
     E: ProvideErrorMetadata + std::error::Error + 'static,
     R: std::fmt::Debug,

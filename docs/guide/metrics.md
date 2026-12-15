@@ -72,6 +72,13 @@ these metrics.
   high rate against blocks built suggests increasing
   `VECTOR_SOURCE_CACHE_SIZE`.
 
+## Package downloads
+
+- `porter_package_downloads_total`: [Package archives](/api/downloads)
+  being sent, labeled by `partial`: `true` for a range of one, as a resumed
+  download asks for
+- `porter_package_download_bytes_total`: Bytes of them sent
+
 ## Overlays
 
 - `porter_overlay_tiles_total`: [Overlay](/api/overlays) tiles served,

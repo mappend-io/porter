@@ -692,3 +692,58 @@ async fn decompress_entries(
 // read_many: one coalesced read, [start, end) of the archive, and the entries in
 // it as (offset, uri, path within the archive)
 type CoalescedRange = (u64, u64, Vec<(u64, UriAbsoluteString, String)>);
+
+impl ResourceLoader {
+    /// Every file under a folder, by its path in the folder: a local folder,
+    /// or the objects under an S3 prefix. None if there's nothing there.
+    pub async fn list_folder_async(
+        &self,
+        folder: &UriAbsoluteStr,
+    ) -> Result<Vec<crate::FolderFile>, Error> {
+        if !folder.path_str().ends_with('/') {
+            return Err(Error::BadUri(format!(
+                "{folder} is not a folder: it must end in /"
+            )));
+        }
+        match folder.scheme_str() {
+            "file" => crate::folder::list_local(file_path(folder)?).await,
+            "s3" => {
+                let prefix = folder.path_str().trim_start_matches('/');
+                crate::folder::list_s3(&self.s3_client, s3_bucket(folder)?, prefix).await
+            }
+            scheme => Err(unsupported_scheme(scheme)),
+        }
+    }
+
+    /// `len` bytes of a file from `offset`, as a stream rather than at once,
+    /// through no cache: for files too large to hold. Only if the file is
+    /// still at `version`, as `list_folder_async` gave it, where that's given.
+    pub async fn stream_range_async(
+        &self,
+        uri: &UriAbsoluteStr,
+        version: Option<&str>,
+        offset: u64,
+        len: u64,
+    ) -> Result<futures::stream::BoxStream<'static, Result<Bytes, Error>>, Error> {
+        match uri.scheme_str() {
+            "file" => {
+                let version = version.map(str::to_string);
+                crate::folder::stream_local(file_path(uri)?, version, offset, len).await
+            }
+            "s3" => {
+                let key = uri.path_str().trim_start_matches('/');
+                let bucket = s3_bucket(uri)?;
+                crate::folder::stream_s3(&self.s3_client, bucket, key, version, offset, len).await
+            }
+            scheme => Err(unsupported_scheme(scheme)),
+        }
+    }
+}
+
+/// The local path of a file: URI
+fn file_path(uri: &UriAbsoluteStr) -> Result<std::path::PathBuf, Error> {
+    url::Url::parse(uri.as_str())
+        .map_err(|e| Error::BadUri(e.to_string()))?
+        .to_file_path()
+        .map_err(|_| Error::BadUri(format!("Could not extract file path from uri {uri}")))
+}

@@ -581,6 +581,128 @@ pub async fn get_overlay_tile(
 }
 
 #[derive(Deserialize)]
+pub struct GetPackageDownloadPaths {
+    /// An instance: its `sourceRoot` is where its packages are
+    pub id: String,
+    /// `{token}.tar`, the package's S2 token
+    pub file: String,
+}
+
+/// A whole content package, as a tar archive of its folder: its files
+/// streamed as they are, in any range of it asked for. See `download`.
+pub async fn get_package_download(
+    State(app_state): State<AppState>,
+    Path(paths): Path<GetPackageDownloadPaths>,
+    method: Method,
+    request_headers: HeaderMap,
+) -> Result<Response, StatusCode> {
+    let token = paths
+        .file
+        .strip_suffix(".tar")
+        .ok_or(StatusCode::NOT_FOUND)?;
+    let (source_root, layer) = app_state
+        .get_instance_packages(&paths.id)
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    if !crate::download::is_package(&layer, token) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    let folder =
+        crate::download::package_folder(&source_root, token).ok_or(StatusCode::NOT_FOUND)?;
+    let archive = app_state
+        .downloads
+        .archive(&app_state.resource_loader, folder)
+        .await
+        .map_err(|e| {
+            tracing::warn!("Package {token} of {} couldn't be listed: {e}", paths.id);
+            StatusCode::BAD_GATEWAY
+        })?;
+    if archive.is_empty() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    let mut headers = HeaderMap::new();
+    let header_value = |value: String| {
+        HeaderValue::from_str(&value).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+    };
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/x-tar"),
+    );
+    headers.insert(
+        header::CONTENT_DISPOSITION,
+        header_value(format!(
+            "attachment; filename=\"{}.tar\"",
+            archive.folder.name
+        ))?,
+    );
+    headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    headers.insert(header::ETAG, header_value(archive.etag.clone())?);
+    // Not kept by a CDN or a browser's cache: packages are gigabytes, each
+    // downloaded once or twice, and a CDN that kept them would hold copies
+    // for no one
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    let matches = |name: header::HeaderName| {
+        request_headers
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(|value| {
+                value
+                    .split(',')
+                    .any(|tag| tag.trim() == archive.etag || tag.trim() == "*")
+            })
+    };
+    if matches(header::IF_NONE_MATCH) == Some(true) {
+        return Ok((StatusCode::NOT_MODIFIED, headers).into_response());
+    }
+
+    // A range, unless it's of another version of the archive than this one
+    let total = archive.len;
+    let range = request_headers
+        .get(header::RANGE)
+        .filter(|_| matches(header::IF_RANGE) != Some(false));
+    let (status, start, len) = match range {
+        None => (StatusCode::OK, 0, total),
+        Some(range) => {
+            let Some((start, len)) = range
+                .to_str()
+                .ok()
+                .and_then(|range| parse_byte_range(range, total))
+            else {
+                headers.insert(
+                    header::CONTENT_RANGE,
+                    header_value(format!("bytes */{total}"))?,
+                );
+                return Ok((StatusCode::RANGE_NOT_SATISFIABLE, headers).into_response());
+            };
+            let end = start + len - 1;
+            headers.insert(
+                header::CONTENT_RANGE,
+                header_value(format!("bytes {start}-{end}/{total}"))?,
+            );
+            (StatusCode::PARTIAL_CONTENT, start, len)
+        }
+    };
+    headers.insert(header::CONTENT_LENGTH, header_value(len.to_string())?);
+    if method == Method::HEAD {
+        return Ok((status, headers).into_response());
+    }
+    let partial = (status == StatusCode::PARTIAL_CONTENT).to_string();
+    counter!("porter_package_downloads_total", "partial" => partial).increment(1);
+    let package = format!("{}/{token}", paths.id);
+    let body = futures::StreamExt::inspect(
+        archive.stream(app_state.resource_loader.clone(), start, len),
+        move |chunk| match chunk {
+            Ok(chunk) => {
+                counter!("porter_package_download_bytes_total").increment(chunk.len() as u64)
+            }
+            Err(e) => tracing::warn!("Download of package {package} broke off: {e}"),
+        },
+    );
+    Ok((status, headers, axum::body::Body::from_stream(body)).into_response())
+}
+
+#[derive(Deserialize)]
 pub struct GetPmtilesPaths {
     pub id: String,
     // `{hash}.pmtiles`
@@ -593,7 +715,7 @@ const PMTILES_MAX_RANGE_LEN: u64 = 2 * crate::pmtiles::TILE_SLOT;
 
 /// The first range of a `Range` header, as a start and a length within a
 /// file of `total` bytes. `None` if it isn't a range of bytes of the file.
-fn parse_byte_range(range: &str, total: u64) -> Option<(u64, u64)> {
+pub(crate) fn parse_byte_range(range: &str, total: u64) -> Option<(u64, u64)> {
     let ranges = range.trim().strip_prefix("bytes=")?;
     let (start, end) = ranges.split(',').next()?.trim().split_once('-')?;
     if start.is_empty() {
@@ -1561,5 +1683,148 @@ mod tests {
         }
 
         std::fs::remove_dir_all(&fixture.dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn packages_are_downloaded_as_tar_archives() {
+        let (dir, _) = crate::download::tests::package_dir("handler");
+        let layers = dir.join("layers");
+        std::fs::create_dir_all(&layers).unwrap();
+        // An instance of the bundled OWT-O template, whose packages are
+        // the fixture's folder
+        let source_root = format!(
+            "file://{}/product_package_{{CONTENT_ROOT_TOKEN}}/",
+            dir.display()
+        );
+        let instance = serde_json::json!({
+            "template": "refined-ste-8.0-owt-o",
+            "sourceRoot": source_root,
+            "coverageTokens": ["34"],
+            "baseGlobeTerrainUri": "file:///nowhere/terrain.3tz",
+            "version": 0,
+            "include": ["terrain"],
+        });
+        std::fs::write(layers.join("globe.json"), instance.to_string()).unwrap();
+        let app_state = crate::app_state::tests::state(&layers).await;
+        let app = axum::Router::new()
+            .route(
+                "/download/{id}/{file}",
+                axum::routing::get(get_package_download),
+            )
+            .with_state(app_state)
+            .layer(crate::compression());
+        let request = |method: &str, path: &str, headers: &[(header::HeaderName, String)]| {
+            let mut request = Request::builder()
+                .method(method)
+                .uri(path)
+                // As browsers ask
+                .header(header::ACCEPT_ENCODING, "gzip, zstd");
+            for (name, value) in headers {
+                request = request.header(name, value);
+            }
+            let app = app.clone();
+            async move {
+                let response = app
+                    .oneshot(request.body(Body::empty()).unwrap())
+                    .await
+                    .unwrap();
+                let (parts, body) = response.into_parts();
+                let body = axum::body::to_bytes(body, usize::MAX).await.unwrap();
+                (parts.status, parts.headers, body)
+            }
+        };
+        let header_of = |headers: &HeaderMap, name: header::HeaderName| {
+            headers.get(name).map(|v| v.to_str().unwrap().to_string())
+        };
+
+        let (status, headers, whole) = request("GET", "/download/globe/34694.tar", &[]).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            header_of(&headers, header::CONTENT_TYPE).as_deref(),
+            Some("application/x-tar")
+        );
+        assert_eq!(
+            header_of(&headers, header::CONTENT_DISPOSITION).as_deref(),
+            Some("attachment; filename=\"product_package_34694.tar\"")
+        );
+        assert_eq!(header_of(&headers, header::CONTENT_ENCODING), None);
+        assert_eq!(
+            header_of(&headers, header::ACCEPT_RANGES).as_deref(),
+            Some("bytes")
+        );
+        assert_eq!(
+            header_of(&headers, header::CACHE_CONTROL).as_deref(),
+            Some("no-store")
+        );
+        assert_eq!(
+            header_of(&headers, header::CONTENT_LENGTH),
+            Some(whole.len().to_string())
+        );
+        let etag = header_of(&headers, header::ETAG).unwrap();
+        let mut read = tar::Archive::new(&whole[..]);
+        assert_eq!(read.entries().unwrap().count(), 6);
+
+        // HEAD: the length alone
+        let (status, headers, body) = request("HEAD", "/download/globe/34694.tar", &[]).await;
+        assert_eq!((status, body.len()), (StatusCode::OK, 0));
+        assert_eq!(
+            header_of(&headers, header::CONTENT_LENGTH),
+            Some(whole.len().to_string())
+        );
+
+        // A range of it: carrying on a download that broke off
+        let total = whole.len();
+        let range = |r: &str| vec![(header::RANGE, r.to_string())];
+        let (status, headers, part) =
+            request("GET", "/download/globe/34694.tar", &range("bytes=1000-")).await;
+        assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+        assert_eq!(part, whole[1000..]);
+        assert_eq!(
+            header_of(&headers, header::CONTENT_RANGE),
+            Some(format!("bytes 1000-{}/{total}", total - 1))
+        );
+        assert_eq!(header_of(&headers, header::CONTENT_ENCODING), None);
+        // Of this version of it: of another, the whole of this one
+        let mut if_range = range("bytes=1000-");
+        if_range.push((header::IF_RANGE, etag.clone()));
+        let (status, _, part) = request("GET", "/download/globe/34694.tar", &if_range).await;
+        assert_eq!(
+            (status, part.len()),
+            (StatusCode::PARTIAL_CONTENT, total - 1000)
+        );
+        if_range[1].1 = "\"another\"".to_string();
+        let (status, _, part) = request("GET", "/download/globe/34694.tar", &if_range).await;
+        assert_eq!((status, part.len()), (StatusCode::OK, total));
+        let (status, headers, _) = request(
+            "GET",
+            "/download/globe/34694.tar",
+            &range(&format!("bytes={total}-")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::RANGE_NOT_SATISFIABLE);
+        assert_eq!(
+            header_of(&headers, header::CONTENT_RANGE),
+            Some(format!("bytes */{total}"))
+        );
+
+        // Unchanged since it was last fetched
+        let unchanged = [(header::IF_NONE_MATCH, etag.clone())];
+        let (status, _, body) = request("GET", "/download/globe/34694.tar", &unchanged).await;
+        assert_eq!((status, body.len()), (StatusCode::NOT_MODIFIED, 0));
+
+        // A package that isn't there, isn't the layer's, or isn't a package
+        for missing in [
+            "/download/globe/3469c.tar",
+            "/download/globe/1f.tar",
+            "/download/globe/3469.tar",
+            "/download/globe/34694.zip",
+            "/download/nothing/34694.tar",
+            // A layer: packages are an instance's
+            "/download/globe.terrain/34694.tar",
+        ] {
+            let (status, _, _) = request("GET", missing, &[]).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{missing}");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

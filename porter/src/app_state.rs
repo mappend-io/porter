@@ -25,6 +25,7 @@ pub struct AppState {
     pub base_globe_heights: BaseGlobeHeights,
     pub vector_tiles: crate::vector_tiles::VectorTiles,
     pub overlays: crate::overlay::Overlays,
+    pub downloads: crate::download::Downloads,
 }
 
 /// A file in the layer config folder
@@ -33,7 +34,11 @@ pub enum ConfigFile {
     Layer(Box<LayerDefinition>),
     /// An instance of a template, expanded into its layers, their ids
     /// `{file name}.{layer name}`
-    Instance(Vec<LayerDefinition>),
+    Instance {
+        /// Where each package is, `{CONTENT_ROOT_TOKEN}` and all: its root
+        source_root: String,
+        layers: Vec<LayerDefinition>,
+    },
     /// An overlay, its id the file's name: not a layer of packages, but
     /// vector files drawn as tiles
     Overlay(Arc<OverlayDefinition>),
@@ -43,7 +48,9 @@ impl ConfigFile {
     fn layer_ids(&self) -> Vec<String> {
         match self {
             ConfigFile::Layer(def) => vec![def.id.clone()],
-            ConfigFile::Instance(defs) => defs.iter().map(|def| def.id.clone()).collect(),
+            ConfigFile::Instance { layers, .. } => {
+                layers.iter().map(|def| def.id.clone()).collect()
+            }
             ConfigFile::Overlay(_) => vec![],
         }
     }
@@ -136,7 +143,10 @@ async fn read_config_file(
         def.instance = Some(name.to_string());
         defs.push(def);
     }
-    Ok(ConfigFile::Instance(defs))
+    Ok(ConfigFile::Instance {
+        source_root: instance.source_root,
+        layers: defs,
+    })
 }
 
 impl AppState {
@@ -167,13 +177,13 @@ impl AppState {
         }
         match (&*self.config_file(name).await?, layer) {
             (ConfigFile::Layer(def), None) => Ok((**def).clone()),
-            (ConfigFile::Instance(defs), Some(_)) => defs
+            (ConfigFile::Instance { layers, .. }, Some(_)) => layers
                 .iter()
                 .find(|def| def.id == id)
                 .cloned()
                 .ok_or_else(|| anyhow!("Instance {name} has no layer {id}")),
             (ConfigFile::Layer(_), Some(_)) => bail!("{name} is a layer, not an instance"),
-            (ConfigFile::Instance(_), None) => {
+            (ConfigFile::Instance { .. }, None) => {
                 bail!("{name} is an instance: its layers are {name}.{{layer}}")
             }
             (ConfigFile::Overlay(_), _) => bail!("{name} is an overlay, not a layer"),
@@ -209,6 +219,24 @@ impl AppState {
                 );
                 None
             }
+        }
+    }
+
+    /// Where the instance `id`'s packages are, its `sourceRoot`, and one of
+    /// its layers: they all have its packages' level and coverage
+    pub async fn get_instance_packages(&self, id: &str) -> Result<(String, LayerDefinition)> {
+        if !is_valid_identifier(id) {
+            bail!("Invalid id, must be a valid identifier");
+        }
+        match &*self.config_file(id).await? {
+            ConfigFile::Instance {
+                source_root,
+                layers,
+            } => match layers.first() {
+                Some(layer) => Ok((source_root.clone(), layer.clone())),
+                None => bail!("{id} has no layers"),
+            },
+            _ => bail!("{id} isn't an instance"),
         }
     }
 
@@ -440,6 +468,7 @@ pub(crate) mod tests {
         ]);
         AppState {
             overlays: Default::default(),
+            downloads: Default::default(),
             vector_tiles: crate::vector_tiles::VectorTiles::new(
                 config.vector_source_cache_size.as_u64(),
                 config.vector_tile_cache_size.as_u64(),

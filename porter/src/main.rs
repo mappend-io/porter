@@ -3,9 +3,9 @@ use crate::config::Config;
 use crate::handlers::{
     get_base_globe_terrain_payload, get_child_tileset, get_content_payload, get_content_toplevel,
     get_features_api, get_features_collection, get_features_collections, get_features_conformance,
-    get_features_items, get_features_landing, get_layers, get_overlay_tile, get_pmtiles,
-    get_properties_schema, get_root_tileset, get_root_tileset_top_node, get_terrarium_tile,
-    get_wmts_class_tile, get_wmts_simple_imagery,
+    get_features_items, get_features_landing, get_layers, get_overlay_tile, get_package_download,
+    get_pmtiles, get_properties_schema, get_root_tileset, get_root_tileset_top_node,
+    get_terrarium_tile, get_wmts_class_tile, get_wmts_simple_imagery,
 };
 use crate::middleware::{cache_forever, cache_short, security_headers};
 use anyhow::{Context, Result};
@@ -21,6 +21,7 @@ use std::sync::Arc;
 use tokio::net::TcpListener;
 use tower_http::CompressionLevel;
 use tower_http::compression::CompressionLayer;
+use tower_http::compression::predicate::{And, DefaultPredicate, NotForContentType, Predicate};
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 use tracing::info;
@@ -28,6 +29,7 @@ use tracing::info;
 pub mod app_state;
 pub mod config;
 pub mod content_encoding;
+pub mod download;
 pub mod emulation;
 pub mod handlers;
 pub mod heights;
@@ -54,6 +56,19 @@ pub mod viewer;
 
 #[cfg(feature = "embedded-viewer")]
 pub mod terrarium_viewer;
+
+/// Compress responses for clients that accept it, preferring zstd. Fastest
+/// levels still get most of the ratio on tiles (~4x on combined GLBs and
+/// GeoJSON) at a fraction of the CPU. Images and responses that already
+/// carry a Content-Encoding are left alone, and so are packages' archives:
+/// gigabytes of files that are compressed already.
+pub(crate) fn compression() -> CompressionLayer<And<DefaultPredicate, NotForContentType>> {
+    let compressible =
+        DefaultPredicate::new().and(NotForContentType::const_new("application/x-tar"));
+    CompressionLayer::new()
+        .quality(CompressionLevel::Fastest)
+        .compress_when(compressible)
+}
 
 fn main() -> Result<()> {
     // Slurp from .env
@@ -133,6 +148,7 @@ async fn serve(config: Config) -> Result<()> {
             config.raster_source_cache_size.as_u64(),
         ),
         overlays: Default::default(),
+        downloads: Default::default(),
         vector_tiles: vector_tiles::VectorTiles::new(
             config.vector_source_cache_size.as_u64(),
             config.vector_tile_cache_size.as_u64(),
@@ -200,8 +216,12 @@ async fn serve(config: Config) -> Result<()> {
         .route("/features/api", get(get_features_api))
         .route("/features/collections/{id}/items", get(get_features_items));
 
+    // Whole packages, as tar archives: they say themselves how long they're kept
+    let download_routes = Router::new().route("/download/{id}/{file}", get(get_package_download));
+
     let app = Router::new()
         .merge(compat_routes)
+        .merge(download_routes)
         .merge(ogc_features_routes)
         .merge(short_cache_routes)
         .merge(long_cache_routes)
@@ -252,12 +272,8 @@ async fn serve(config: Config) -> Result<()> {
         ),
     };
 
-    // Compress responses for clients that accept it, preferring zstd. Fastest
-    // levels still get most of the ratio on tiles (~4x on combined GLBs and
-    // GeoJSON) at a fraction of the CPU. Images and responses that already
-    // carry a Content-Encoding are left alone.
     let app = app
-        .layer(CompressionLayer::new().quality(CompressionLevel::Fastest))
+        .layer(compression())
         .layer(from_fn(security_headers))
         .layer(TraceLayer::new_for_http());
 

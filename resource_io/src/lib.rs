@@ -11,11 +11,13 @@ pub mod caching_range_reader;
 pub mod cpu;
 pub mod error;
 pub mod file_range_reader;
+pub mod folder;
 pub mod range_reader;
 pub mod resource_loader;
 pub mod s3_range_reader;
 
 pub use error::Error;
+pub use folder::FolderFile;
 pub use resource_loader::{ResourceLoader, ResourceLoaderConfig};
 
 #[derive(Clone)]

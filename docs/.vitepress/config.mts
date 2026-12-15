@@ -47,6 +47,7 @@ export default defineConfig({
           { text: 'OGC API - Features', link: '/api/ogc-api-features' },
           { text: 'Vector tiles (PMTiles)', link: '/api/vector-tiles' },
           { text: 'Overlays', link: '/api/overlays' },
+          { text: 'Package downloads', link: '/api/downloads' },
         ]
       }
     ],
