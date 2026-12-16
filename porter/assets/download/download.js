@@ -33,12 +33,16 @@ function describe(input) {
     return { text: `${level}: ${input.packages.toLocaleString()} packages` };
 }
 
+// lucide's file-archive, before each package's link
+const ARCHIVE_ICON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12v-1"/><path d="M10 18v-2"/><path d="M10 7V6"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v16a2 2 0 0 0 .274 1.01"/><circle cx="10" cy="20" r="2"/></svg>';
+
 function render(list) {
     current = list;
     const results = $("results");
     results.hidden = list.inputs.length === 0;
     const count = list.packages.length;
-    $("summary").textContent = count === 1 ? "1 package" : `${count.toLocaleString()} packages`;
+    $("summary").textContent = count.toLocaleString();
 
     // What each thing given was taken as, where that's worth saying: a
     // problem, or a cell that isn't simply one package
@@ -61,7 +65,11 @@ function render(list) {
         const item = document.createElement("li");
         const link = document.createElement("a");
         link.href = p.url;
-        link.textContent = p.file;
+        link.innerHTML = ARCHIVE_ICON;
+        const name = document.createElement("span");
+        name.className = "mono";
+        name.textContent = p.file;
+        link.append(name);
         item.append(link);
         return item;
     });
@@ -75,16 +83,28 @@ function render(list) {
     $("tool-intro").textContent = single
         ? "To download this tile:"
         : "To download these tiles from the downloaded list:";
+    const url = single && list.packages[0].url;
     const commands = single
-        ? [`curl -f -C - -O "${list.packages[0].url}"`, `wget -c "${list.packages[0].url}"`]
+        ? [`curl -f -C - -O "${url}"`, `wget -c "${url}"`]
         : ["xargs -n 1 -P 4 curl -fsS -C - -O < urls.txt", "wget -c -i urls.txt", "aria2c -c -i urls.txt"];
-    $("commands").replaceChildren(
-        ...commands.map((command) => {
-            const pre = document.createElement("pre");
-            pre.textContent = command;
-            return pre;
-        }),
-    );
+    // Or unpacked as they come: each archive is a folder of its own, so
+    // several can unpack side by side
+    $("extract-intro").textContent = single
+        ? "To download and extract it in one go:"
+        : "To download and extract them in one go:";
+    const extract = single
+        ? [`curl -fsS "${url}" | tar -xf -`]
+        : ["xargs -n 1 -P 4 sh -c 'curl -fsS \"$1\" | tar -xf -' _ < urls.txt"];
+    const show = (id, lines) =>
+        $(id).replaceChildren(
+            ...lines.map((line) => {
+                const pre = document.createElement("pre");
+                pre.textContent = line;
+                return pre;
+            }),
+        );
+    show("commands", commands);
+    show("extract", extract);
 }
 
 async function update() {

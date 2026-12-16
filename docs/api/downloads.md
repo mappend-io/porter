@@ -27,7 +27,7 @@ curl -f -C - -O http://localhost:3200/download/ngc_globe_r8v3/product_package_34
 wget -c http://localhost:3200/download/ngc_globe_r8v3/product_package_34694.tar
 
 # Unpacked as it arrives
-curl -f http://localhost:3200/download/ngc_globe_r8v3/34694.tar | tar x
+curl -fsS http://localhost:3200/download/ngc_globe_r8v3/34694.tar | tar -xf -
 ```
 
 A token's URL gives the same archive, also named by `Content-Disposition`
@@ -124,6 +124,13 @@ curl -s "http://localhost:3200/download/owt_o_globe_v1?tokens=344&format=txt" > 
 aria2c -c -i urls.txt
 wget -c -i urls.txt
 xargs -n 1 -P 4 curl -fsS -C - -O < urls.txt
+```
+
+Or unpacked as they arrive, four at a time, each into its own folder. These
+can't resume: an interrupted archive starts over when it's run again.
+
+```sh
+xargs -n 1 -P 4 sh -c 'curl -fsS "$1" | tar -xf -' _ < urls.txt
 ```
 
 `GET /download/instances.json` lists the instances to choose from: each
