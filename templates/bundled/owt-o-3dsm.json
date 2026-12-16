@@ -1,0 +1,388 @@
+{
+  "id": "owt-o-3dsm",
+  "name": "OWT-O 3D Surface Model",
+  "tilesetSchema": {
+    "classes": {
+      "tile": {
+        "properties": {
+          "acq_avg_date": {
+            "name": "Average date of all images used to create the tile",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_AVERAGE_DATE",
+            "type": "STRING"
+          },
+          "acq_first_date": {
+            "name": "First date of images used to create the tile",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_FIRST_DATE",
+            "type": "STRING"
+          },
+          "acq_geom_avg_date": {
+            "name": "Average date of images used for the geometry",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_GEOMETRY_AVERAGE_DATE",
+            "type": "STRING"
+          },
+          "acq_geom_first_date": {
+            "name": "First date of images used for the geometry",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_GEOMETRY_FIRST_DATE",
+            "type": "STRING"
+          },
+          "acq_geom_im_cnt": {
+            "componentType": "FLOAT64",
+            "name": "Number of images used to create the geometry",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_GEOMETRY_IMAGE_COUNT",
+            "type": "SCALAR"
+          },
+          "acq_geom_last_date": {
+            "name": "Last date of images used for the geometry",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_GEOMETRY_LAST_DATE",
+            "type": "STRING"
+          },
+          "acq_im_cnt": {
+            "componentType": "FLOAT64",
+            "name": "Number of images used to create the tile",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_IMAGE_COUNT",
+            "type": "SCALAR"
+          },
+          "acq_last_date": {
+            "name": "Last date of images used to create the tile",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_LAST_DATE",
+            "type": "STRING"
+          },
+          "acq_tex_avg_date": {
+            "name": "Average date of images used for the texture",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_TEXTURE_AVERAGE_DATE",
+            "type": "STRING"
+          },
+          "acq_tex_first_date": {
+            "name": "First date of images used for the texture",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_TEXTURE_FIRST_DATE",
+            "type": "STRING"
+          },
+          "acq_tex_im_cnt": {
+            "componentType": "FLOAT64",
+            "name": "Number of images used to create the texture",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_TEXTURE_IMAGE_COUNT",
+            "type": "SCALAR"
+          },
+          "acq_tex_last_date": {
+            "name": "Last date of images used for the texture",
+            "required": false,
+            "semantic": "MAXAR_ACQUISITION_TEXTURE_LAST_DATE",
+            "type": "STRING"
+          },
+          "max_height": {
+            "componentType": "FLOAT32",
+            "name": "Maximum Tile Height",
+            "required": false,
+            "semantic": "TILE_MAXIMUM_HEIGHT",
+            "type": "SCALAR"
+          },
+          "min_height": {
+            "componentType": "FLOAT32",
+            "name": "Minimum Tile Height",
+            "required": false,
+            "semantic": "TILE_MINIMUM_HEIGHT",
+            "type": "SCALAR"
+          },
+          "texture_resolution": {
+            "componentType": "FLOAT32",
+            "name": "Estimated Texture Resolution",
+            "required": false,
+            "semantic": "MAXAR_TEXTURE_RESOLUTION",
+            "type": "SCALAR"
+          }
+        }
+      },
+      "tileset": {
+        "properties": {
+          "capture_platform": {
+            "name": "Capture Platform",
+            "required": false,
+            "semantic": "MAXAR_CAPTURE_PLATFORM",
+            "type": "STRING"
+          },
+          "capture_sensor": {
+            "name": "Capture Sensor",
+            "required": false,
+            "semantic": "MAXAR_CAPTURE_SENSOR",
+            "type": "STRING"
+          },
+          "collection_id": {
+            "name": "Collection id",
+            "required": false,
+            "semantic": "MAXAR_COLLECTION_ID",
+            "type": "STRING"
+          },
+          "content_type": {
+            "default": "MESH",
+            "name": "Content Type",
+            "required": false,
+            "semantic": "MAXAR_CONTENT_TYPE",
+            "type": "STRING"
+          },
+          "controlled_by": {
+            "name": "Controlling DoD office",
+            "required": false,
+            "semantic": "WFF_DISTRIBUTION_CONTROLLED_BY",
+            "type": "STRING"
+          },
+          "created": {
+            "name": "Created date",
+            "required": false,
+            "semantic": "MAXAR_CREATION_DATE",
+            "type": "STRING"
+          },
+          "distribution": {
+            "default": "UNDECLARED",
+            "name": "Distribution",
+            "required": false,
+            "semantic": "WFF_DISTRIBUTION_CATEGORY",
+            "type": "STRING"
+          },
+          "distribution_date": {
+            "name": "The date of production",
+            "required": false,
+            "semantic": "WFF_DISTRIBUTION_DATE",
+            "type": "STRING"
+          },
+          "distribution_statement": {
+            "default": "UNDECLARED",
+            "name": "Distribution Statement",
+            "required": false,
+            "semantic": "WFF_DISTRIBUTION_STATEMENT",
+            "type": "STRING"
+          },
+          "export_id": {
+            "name": "Export id",
+            "required": false,
+            "semantic": "MAXAR_EXPORT_ID",
+            "type": "STRING"
+          },
+          "geometry_model": {
+            "default": "SURFACE",
+            "name": "Geometry Model",
+            "required": false,
+            "semantic": "MAXAR_GEOMETRY_MODEL",
+            "type": "STRING"
+          },
+          "id": {
+            "name": "Provider Specific dataset ID",
+            "required": false,
+            "semantic": "ID",
+            "type": "STRING"
+          },
+          "licenses": {
+            "array": true,
+            "name": "Licenses",
+            "required": false,
+            "semantic": "MAXAR_LICENSES",
+            "type": "STRING"
+          },
+          "materials_variants": {
+            "array": true,
+            "required": false,
+            "semantic": "TILESET_MATERIAL_VARIANTS_NAME",
+            "type": "STRING"
+          },
+          "max_leaf_texture_resolution": {
+            "componentType": "FLOAT64",
+            "name": "Max Leaf Texture Resolution",
+            "required": false,
+            "semantic": "MAXAR_MAX_LEAF_TEXTURE_RESOLUTION",
+            "type": "SCALAR"
+          },
+          "maxar_dsm_processing_name": {
+            "name": "DSM processing pipeline name",
+            "required": false,
+            "semantic": "MAXAR_DSM_PROCESSING_NAME",
+            "type": "STRING"
+          },
+          "maxar_dtm_processing_name": {
+            "name": "DTM processing pipeline name",
+            "required": false,
+            "semantic": "MAXAR_DTM_PROCESSING_NAME",
+            "type": "STRING"
+          },
+          "min_leaf_texture_resolution": {
+            "componentType": "FLOAT64",
+            "name": "Min Leaf Texture Resolution",
+            "required": false,
+            "semantic": "MAXAR_MIN_LEAF_TEXTURE_RESOLUTION",
+            "type": "SCALAR"
+          },
+          "name": {
+            "name": "Name",
+            "required": false,
+            "semantic": "NAME",
+            "type": "STRING"
+          },
+          "nonvisual_geometry_types": {
+            "array": true,
+            "required": false,
+            "semantic": "MAXAR_NONVISUAL_GEOMETRY_TYPES",
+            "type": "STRING"
+          },
+          "ortho_texture_features": {
+            "array": true,
+            "required": false,
+            "semantic": "MAXAR_ORTHO_TEXTURE_FEATURES",
+            "type": "STRING"
+          },
+          "point_of_contact": {
+            "name": "Point-of-contact",
+            "required": false,
+            "semantic": "WFF_POINT_OF_CONTACT",
+            "type": "STRING"
+          },
+          "provenance_generation": {
+            "array": true,
+            "name": "Software Provenance",
+            "required": false,
+            "semantic": "MAXAR_PROVENANCE_GENERATION",
+            "type": "STRING"
+          },
+          "provider": {
+            "name": "Provider identifier",
+            "required": false,
+            "semantic": "WFF_PROVIDER",
+            "type": "STRING"
+          },
+          "reference_epoch": {
+            "default": "2005.0",
+            "name": "Reference Epoch",
+            "required": false,
+            "semantic": "TILESET_CRS_COORDINATE_EPOCH",
+            "type": "STRING"
+          },
+          "reference_system": {
+            "default": "EPSG:7664",
+            "name": "Reference System",
+            "required": false,
+            "semantic": "TILESET_CRS_GEOCENTRIC",
+            "type": "STRING"
+          },
+          "runtime_enabled": {
+            "default": false,
+            "name": "Runtime enabled dataset",
+            "required": false,
+            "semantic": "MAXAR_RUNTIME_ENABLED",
+            "type": "BOOLEAN"
+          },
+          "schema": {
+            "name": "WFF Schema identifier",
+            "required": false,
+            "type": "STRING"
+          },
+          "security": {
+            "default": "UNDECLARED",
+            "name": "Security level",
+            "required": false,
+            "semantic": "WFF_DISTRIBUTION_SECURITY",
+            "type": "STRING"
+          },
+          "source_ids": {
+            "array": true,
+            "name": "Source ID's",
+            "required": false,
+            "semantic": "MAXAR_SOURCE_IDS",
+            "type": "STRING"
+          },
+          "texture_features": {
+            "array": true,
+            "required": false,
+            "semantic": "MAXAR_TEXTURE_FEATURES",
+            "type": "STRING"
+          },
+          "wff_version": {
+            "name": "WFF Schema version",
+            "required": true,
+            "semantic": "WFF_VERSION",
+            "type": "STRING"
+          }
+        }
+      }
+    },
+    "id": "owt_o_3dsm"
+  },
+  "layers": [
+    {
+      "name": "surface",
+      "config": {
+        "baseGlobeTerrainUri": "{BASE_GLOBE_TERRAIN_URI}",
+        "description": "Surface",
+        "rootGeometricError": 147004.59375,
+        "sourceS2ContentExtension": "glb",
+        "sourceS2ContentMaxLevel": 11,
+        "sourceS2ContentMinLevel": 7,
+        "sourceS2ContentPackageLevel": 7,
+        "sourceUriContentTemplate": "{SOURCE_ROOT}surface.3tz",
+        "tilesetExtensionsRequired": [],
+        "tilesetExtensionsUsed": [
+          "3DTILES_content_gltf",
+          "VRICON_class"
+        ],
+        "tilesetMetadata": {
+          "class": "tileset",
+          "properties": {
+            "capture_platform": "SATELLITE",
+            "capture_sensor": "UNKNOWN",
+            "content_type": "MESH",
+            "controlled_by": "-",
+            "distribution": "UNDECLARED",
+            "distribution_statement": "UNDECLARED",
+            "geometry_model": "SURFACE",
+            "licenses": [
+              "Maxar OWT 2022-04-04"
+            ],
+            "name": "Surface",
+            "point_of_contact": "-",
+            "provider": "Maxar",
+            "reference_epoch": "2005.0",
+            "reference_system": "EPSG:7664",
+            "runtime_enabled": true,
+            "schema": "wff/190",
+            "security": "UNDECLARED",
+            "wff_version": "1.9.0"
+          }
+        },
+        "tilesetRootProperty": {
+          "extensions": {
+            "3DTILES_content_gltf": {
+              "extensionsUsed": [
+                "KHR_materials_unlit",
+                "MAXAR_image_ortho"
+              ],
+              "extras": {
+                "draftVersion": "0.0.0"
+              }
+            },
+            "VRICON_class": {
+              "geometry": [
+                {
+                  "class": 2,
+                  "name": "dtm"
+                }
+              ],
+              "texture": [
+                {
+                  "class": 1,
+                  "name": "texture"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

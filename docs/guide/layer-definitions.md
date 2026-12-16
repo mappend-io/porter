@@ -355,6 +355,24 @@ The Refined templates are generated from the OWT data model the packs were
 built with by `make-refined-template`; see `templates/README.md` in Porter's
 source.
 
+`owt-o-3dsm` is for OWT-O 3D surface models: a package per S2 L7 cell, each
+a `surface.3tz` of textured mesh, about 30m at L9 over water and 9m at L11
+over land. Its one layer, `surface`, serves the packages' tiles from L7 down,
+and the base globe's above, where a package's own tiles cover only its cell.
+
+```json
+{
+    "template": "owt-o-3dsm",
+    "sourceRoot": "s3://bucket/pilot_globe/{CONTENT_ROOT_TOKEN}/",
+    "coverageTokens": ["1", "3", "5", "7", "9", "b"],
+    "baseGlobeTerrainUri": "s3://bucket/cglobe/v0.3.0/terrain.3tz",
+    "version": 0
+}
+```
+
+The packages hold no rasters, so the layer has no imagery, elevation or land
+cover tiles, and can't give vector layers their heights.
+
 ## Changing layer definitions
 
 Layer definitions are loaded on-demand. They are cached in memory by Porter for

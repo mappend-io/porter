@@ -36,3 +36,20 @@ regenerate and commit together.
 
 To add a template, add a recipe to the Justfile, generate it into `bundled/`,
 and list it in `BUNDLED_JSON`.
+
+## OWT-O 3D surface models
+
+`bundled/owt-o-3dsm.json` is written by hand: its one layer, `surface`, is a
+fixed config, and its tileset schema and metadata are copied from a package's
+`surface.3tz/tileset.json`. They came from `2026-11-19-pilot_globe/00004`,
+built by `Vricon E pilot_globe (38238aedf9bc258c753bbcca9cb081882b5520c7)`.
+Every package's schema is the same but for its `id`, which is random, so
+the template's is `owt_o_3dsm`. Left out of the metadata, as only a package
+can say them: `id`, `created`, `distribution_date`, and the leaf texture
+resolutions, about 30m over water and 9m over land.
+
+The packages' tiles go from S2 L0 to L9 over water and L11 over land, each
+halving the geometric error of the one above, from 147004.59375 at L0 (the
+L0 tile itself says 122368.125). Above L7 a package's tiles cover only its
+cell, so Porter serves the base globe there. When a new build changes the
+schema, copy it again from one of its packages.

@@ -48,11 +48,13 @@ pub struct TemplateLayer {
     pub config: serde_json::Map<String, serde_json::Value>,
 }
 
-/// The templates bundled with Porter, as `make-template` generated them
+/// The templates bundled with Porter: the Refined ones as
+/// `make-refined-template` generated them, `owt-o-3dsm` as written
 const BUNDLED_JSON: &[&str] = &[
     include_str!("../bundled/refined-ste-8.0-ngc.json"),
     include_str!("../bundled/refined-ste-8.0-owt-o.json"),
     include_str!("../bundled/refined-ste-8.0-rvct.json"),
+    include_str!("../bundled/owt-o-3dsm.json"),
 ];
 
 static BUNDLED: LazyLock<Vec<Template>> = LazyLock::new(|| {
@@ -83,6 +85,9 @@ mod tests {
         ] {
             assert_eq!(bundled(id).unwrap().layers[0].name, "terrain");
         }
+        let surface = bundled("owt-o-3dsm").unwrap();
+        assert_eq!(surface.layers.len(), 1);
+        assert_eq!(surface.layers[0].name, "surface");
         assert!(bundled("no-such-template").is_none());
     }
 }

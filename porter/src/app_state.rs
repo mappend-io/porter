@@ -599,6 +599,51 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
+    async fn a_surface_model_instance_is_its_packs_surface() {
+        let dir = std::env::temp_dir().join(format!("porter-3dsm-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let instance = serde_json::json!({
+            "template": "owt-o-3dsm",
+            "sourceRoot": "s3://bucket/pilot_globe/{CONTENT_ROOT_TOKEN}/",
+            "coverageTokens": ["1", "3"],
+            "baseGlobeTerrainUri": "s3://bucket/globe/terrain.3tz",
+            "version": 0,
+        });
+        std::fs::write(dir.join("pilot.json"), instance.to_string()).unwrap();
+
+        let app = state(&dir).await;
+        let ids: Vec<_> = app
+            .get_layer_definitions()
+            .await
+            .unwrap()
+            .iter()
+            .map(|l| l.id.clone())
+            .collect();
+        assert_eq!(ids, ["pilot.surface"]);
+        let surface = app.get_layer_definition("pilot.surface").await.unwrap();
+        assert_eq!(
+            surface.source_uri_content_template,
+            "s3://bucket/pilot_globe/{CONTENT_ROOT_TOKEN}/surface.3tz"
+        );
+        assert_eq!(
+            surface.base_globe_terrain_uri.as_deref(),
+            Some("s3://bucket/globe/terrain.3tz")
+        );
+        // The packages' tiles halve it from L0: 287.118… at their L9 leaves
+        assert_eq!(surface.geometric_error_for_level(9), 287.11834716796875);
+        assert!(surface.serves_package_tiles());
+        let metadata = surface.tileset_metadata.as_ref().unwrap();
+        assert_eq!(metadata["properties"]["geometry_model"], "SURFACE");
+        // What only a package says isn't the layer's
+        assert!(metadata["properties"].get("id").is_none());
+        assert_eq!(surface.tileset_schema.as_ref().unwrap()["id"], "owt_o_3dsm");
+        // Packages are downloaded as their folders
+        let (source_root, _) = app.get_instance_packages("pilot").await.unwrap();
+        assert_eq!(source_root, "s3://bucket/pilot_globe/{CONTENT_ROOT_TOKEN}/");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
     async fn instances_expand_into_their_templates_layers() {
         let dir = std::env::temp_dir().join(format!("porter-instances-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("templates")).unwrap();
