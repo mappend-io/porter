@@ -187,8 +187,10 @@ be empty.
 
 Every range of the file reads the same however it's cut, with zeros between
 its parts, so a client that reads in fixed chunks rather than tile by tile
-gets the same file. Tile directories are 64KiB apart, so a chunk up to that
-size holds one of them, not many blocks' worth of tiles to build.
+gets the same file. Tile directories are 1MiB apart, so an aligned chunk up to
+that size holds one of them, not many blocks' worth of tiles to build. That
+includes CloudFront's: with caching on, it asks Porter for 1MiB around the
+range a client wants.
 
 Tiles are built to be the same bytes every time, on every Porter of the same
 build, since a directory can outlive the tiles it lists in a cache.

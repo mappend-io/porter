@@ -32,7 +32,7 @@ use std::time::Duration;
 
 /// Part of every archive's hash: bump it when tiles or the archive's layout
 /// change, so clients don't read new tiles with old directories
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
 /// How long what was built without a package that isn't there is kept: as
 /// long as a 404, so a package added later is served soon
 pub const MISSING_PACKAGE_TTL: Duration = Duration::from_secs(60);

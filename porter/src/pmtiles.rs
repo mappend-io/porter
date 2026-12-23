@@ -33,10 +33,12 @@ pub const FIRST_READ_LEN: usize = 16_384;
 pub const MAX_ZOOM: u8 = 15;
 /// Each tile's share of the tile data section, and so the largest tile
 pub const TILE_SLOT: u64 = 1 << 22;
-/// Block directories are this far apart, and aligned to it, so a client that
-/// reads in fixed chunks (GDAL's are 16KiB) reads one directory per chunk
-/// rather than having Porter build every block whose directory shares it
-const BLOCK_DIRECTORY_SPACING: u64 = 1 << 16;
+/// Block directories are this far apart, and aligned to it, so what reads in
+/// fixed chunks reads one directory per chunk rather than having Porter build
+/// every block whose directory shares it. GDAL's chunks are 16KiB. CloudFront,
+/// when it caches, asks for 1MiB around a client's range, and hangs if it's
+/// answered with less, as it is past `MAX_BUILT_PER_REQUEST` blocks.
+const BLOCK_DIRECTORY_SPACING: u64 = 1 << 20;
 /// Directories each directory above the block directories points to
 const FANOUT: u64 = 256;
 /// Zoom levels in a block at the deepest zoom: 4^2 = 16 tiles
@@ -1031,6 +1033,38 @@ pub(crate) mod tests {
             pieces.extend(read(&layout, start, 7_001.min(200_000 - start)));
         }
         assert_eq!(whole, pieces);
+    }
+
+    /// CloudFront, when it caches, asks for the aligned 1MiB chunk around the
+    /// range it was asked for, and never answers if it gets less
+    #[test]
+    fn a_cdns_chunks_are_answered_in_full() {
+        const CHUNK: u64 = 1 << 20;
+        let max_built = crate::vector_tiles::MAX_BUILT_PER_REQUEST;
+        for (min_zoom, max_zoom) in [(12, 14), (0, 3), (10, 15), (14, 14), (5, 9), (0, 15)] {
+            let layout = layout(min_zoom, max_zoom);
+            // The start of the file, one chunk of the directories above the
+            // blocks', and the ends and middle of each zoom's block
+            // directories and of the tiles
+            let mut positions = vec![0, layout.zooms[0].levels[0].offset];
+            positions.extend([layout.tile_offset, layout.total - 1]);
+            positions.push(layout.tile_offset + (layout.total - layout.tile_offset) / 2);
+            for zoom in &layout.zooms {
+                let blocks = zoom.levels.last().unwrap();
+                for index in [0, blocks.count / 2, blocks.count - 1] {
+                    positions.push(blocks.offset + index * blocks.spacing);
+                }
+            }
+            for position in positions {
+                let start = position / CHUNK * CHUNK;
+                let segments = layout.segments(start, CHUNK, max_built);
+                let len: usize = segments.iter().map(Segment::len).sum();
+                assert_eq!(len as u64, CHUNK, "{min_zoom}-{max_zoom} at {start}");
+                // One block's work, for one directory or tile
+                let built = segments.iter().filter(|s| s.is_built()).count();
+                assert!(built <= 1, "{min_zoom}-{max_zoom} at {start}: {built}");
+            }
+        }
     }
 
     #[test]
